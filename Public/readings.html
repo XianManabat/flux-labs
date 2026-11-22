@@ -1,14 +1,237 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Flux Labs - Readings</title>
+        <link rel="stylesheet" href="/css/sidebar.css">
+        <style>
+            :root {
+                --ink: #10230f;
+                --muted: #6b7a68;
+                --green: #2e8b3a;
+                --deep: #14532d;
+                --line: #e3eadf;
+                --soft: #f3f7f1;
+                --page: #e9eee7;
+                --card: #ffffff;
+                --font: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+            }
+
+            * { box-sizing: border-box; }
+            body { margin: 0; min-height: 100vh; font-family: var(--font); color: var(--ink); background: var(--page); line-height: 1.45; }
+            a { color: inherit; text-decoration: none; }
+            h1, h2, p { margin: 0; }
+            :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+            .app { display: grid; grid-template-columns: 240px 1fr; gap: 1rem; padding: 1rem; min-height: 100vh; }
+            .main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+
+            .topbar { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem; background: var(--card); border-radius: 24px; }
+            .search { flex: 1; position: relative; max-width: 440px; }
+            .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); }
+            .search input { width: 100%; padding: .7rem 1rem .7rem 2.6rem; font: inherit; font-size: .9rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
+            .search input:focus { outline: none; border-color: var(--green); background: #fff; }
+            .top-right { margin-left: auto; display: flex; align-items: center; gap: .8rem; }
+            .icon-btn { display: grid; place-items: center; width: 42px; height: 42px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 50%; }
+            .icon-btn:hover { background: #e4eee0; }
+            .icon-btn svg { width: 18px; height: 18px; }
+            .user { display: flex; align-items: center; gap: .6rem; }
+            .avatar { display: grid; place-items: center; width: 42px; height: 42px; color: #fff; font-weight: 700; background: linear-gradient(135deg, #2e8b3a, #14532d); border-radius: 50%; }
+            .user strong { display: block; font-size: .88rem; line-height: 1.2; }
+            .user small { font-size: .75rem; color: var(--muted); }
+
+            .content { padding: 1.6rem; background: var(--card); border-radius: 24px; }
+            .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+            .page-head h1 { font-size: 2rem; letter-spacing: -.02em; }
+            .page-head p { margin-top: .2rem; font-size: .88rem; color: var(--muted); }
+
+            .card { padding: 1.2rem; background: var(--card); border: 1px solid var(--line); border-radius: 20px; margin-bottom: 1rem; }
+            .card h2 { font-size: 1.02rem; font-weight: 600; }
+            .card-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: .9rem; }
+            .select { padding: .5rem .9rem; font: inherit; font-size: .82rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
+
+            /* Latest reading per sensor */
+            .readings { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
+            .reading { padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--soft); }
+            .reading .name { font-size: .82rem; font-weight: 600; color: var(--muted); }
+            .reading .val { margin: .3rem 0; font-size: 1.9rem; font-weight: 600; letter-spacing: -.02em; }
+            .reading small { font-size: .74rem; color: var(--muted); }
+
+            .empty { padding: 1.2rem .4rem; text-align: center; font-size: .85rem; color: var(--muted); }
+
+            /* Log table */
+            .table-wrap { overflow-x: auto; }
+            table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+            th, td { padding: .7rem .6rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+            th { font-size: .74rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+            .tag { padding: .15rem .6rem; font-size: .72rem; font-weight: 600; border-radius: 999px; }
+            .tag.ok { color: #1c6b2a; background: #dff2dc; }
+            .tag.warn { color: #9a5b00; background: #fdebc8; }
+            .tag.bad { color: #a32a1d; background: #f9d8d3; }
+
+            @media (max-width: 860px) {
+                .app { grid-template-columns: 1fr; }
+                .user div { display: none; }
+            }
+            @media (max-width: 520px) { .content { padding: 1rem; } }
+        </style>
     </head>
-    <!-- note: 
-         Dito ilalagay yung overall readings from the device.
-          ---------------------------------------------->
     <body>
-        
-        <h3>Readings</h3>
-       
+        <div class="app">
+
+            <aside id="sidebar" class="sidebar"></aside>
+            <script src="/jsStyles/sidebar.js"></script>
+
+            <div class="main">
+
+                <header class="topbar">
+                    <label class="search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <input type="search" id="logSearch" placeholder="Search the reading log" aria-label="Search the reading log">
+                    </label>
+
+                    <div class="top-right">
+                        <a class="icon-btn" href="/notificationPage.html" aria-label="Notifications">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>
+                        </a>
+                        <div class="user">
+                            <span class="avatar">U</span>
+                            <div>
+                                <strong>Operator</strong>
+                                <small>Flux Labs account</small>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <section class="content">
+                    <div class="page-head">
+                        <div>
+                            <h1>Readings</h1>
+                            <p>Overall readings from your device.</p>
+                        </div>
+                    </div>
+
+                    <!-- Latest reading per sensor -->
+                    <div class="card">
+                        <div class="card-head"><h2>Latest readings</h2></div>
+                        <div class="readings" id="latest"></div>
+                        <p class="empty" id="latestEmpty">No sensors reporting yet.</p>
+                    </div>
+
+                    <!-- Full log -->
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>Reading log</h2>
+                            <select class="select" id="sensorFilter" aria-label="Filter by sensor">
+                                <option value="">All sensors</option>
+                            </select>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr><th>Date and time</th><th>Sensor</th><th>Value</th><th>Status</th></tr>
+                                </thead>
+                                <tbody id="logBody">
+                                    <tr class="placeholder"><td colspan="4" class="empty">No readings have been logged yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <script>
+            // Real data only. Until the device routes exist, the page shows empty states.
+
+            // items: [{ name, value, unit, time }]
+            function renderLatest(items) {
+                var box = document.getElementById('latest');
+                box.textContent = '';
+                document.getElementById('latestEmpty').style.display = items.length ? 'none' : 'block';
+
+                items.forEach(function (item) {
+                    var card = document.createElement('div');
+                    card.className = 'reading';
+
+                    var name = document.createElement('div');
+                    name.className = 'name';
+                    name.textContent = item.name;
+
+                    var val = document.createElement('div');
+                    val.className = 'val';
+                    val.textContent = item.value + (item.unit ? ' ' + item.unit : '');
+
+                    var time = document.createElement('small');
+                    time.textContent = item.time;
+
+                    card.appendChild(name);
+                    card.appendChild(val);
+                    card.appendChild(time);
+                    box.appendChild(card);
+                });
+            }
+
+            // rows: [{ time, sensor, value, status }]  status: 'ok' | 'warn' | 'bad'
+            function renderLog(rows) {
+                var body = document.getElementById('logBody');
+                body.textContent = '';
+
+                if (!rows.length) {
+                    body.innerHTML = '<tr class="placeholder"><td colspan="4" class="empty">No readings have been logged yet.</td></tr>';
+                    return;
+                }
+
+                var sensors = {};
+                rows.forEach(function (r) {
+                    sensors[r.sensor] = true;
+
+                    var tr = document.createElement('tr');
+                    [r.time, r.sensor, r.value].forEach(function (text) {
+                        var td = document.createElement('td');
+                        td.textContent = text;
+                        tr.appendChild(td);
+                    });
+
+                    var td = document.createElement('td');
+                    var tag = document.createElement('span');
+                    tag.className = 'tag ' + (r.status || 'ok');
+                    tag.textContent = r.status === 'bad' ? 'Out of range' : r.status === 'warn' ? 'Warning' : 'Normal';
+                    td.appendChild(tag);
+                    tr.appendChild(td);
+                    body.appendChild(tr);
+                });
+
+                var select = document.getElementById('sensorFilter');
+                select.length = 1;
+                Object.keys(sensors).forEach(function (s) {
+                    var opt = document.createElement('option');
+                    opt.value = s;
+                    opt.textContent = s;
+                    select.appendChild(opt);
+                });
+            }
+
+            // Search box and sensor filter both narrow the log rows
+            function applyFilters() {
+                var term = document.getElementById('logSearch').value.toLowerCase();
+                var sensor = document.getElementById('sensorFilter').value;
+
+                document.querySelectorAll('#logBody tr:not(.placeholder)').forEach(function (row) {
+                    var matchText = row.textContent.toLowerCase().includes(term);
+                    var matchSensor = !sensor || row.children[1].textContent === sensor;
+                    row.style.display = matchText && matchSensor ? '' : 'none';
+                });
+            }
+            document.getElementById('logSearch').addEventListener('input', applyFilters);
+            document.getElementById('sensorFilter').addEventListener('change', applyFilters);
+
+            window.addEventListener('DOMContentLoaded', function () {
+                renderLatest([]);
+                renderLog([]);
+            });
+        </script>
     </body>
 </html>

@@ -1,0 +1,66 @@
+/* Public/css/sidebar.css */
+:root {
+    --ink: #10230f;
+    --muted: #6b7a68;
+    --green: #2e8b3a;
+    --deep: #14532d;
+    --line: #e3eadf;
+    --soft: #f3f7f1;
+    --page: #e9eee7;
+    --card: #ffffff;
+}
+
+.sidebar {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    height: calc(100vh - 2rem);
+    display: flex;
+    flex-direction: column;
+    padding: 1.3rem 1rem;
+    background: var(--card);
+    border-radius: 24px;
+}
+.brand { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.8rem; font-weight: 700; font-size: 1.1rem; color: inherit; text-decoration: none; }
+.brand svg { width: 30px; height: 30px; }
+.nav-label { margin: 1rem 0 .4rem .6rem; font-size: .7rem; letter-spacing: .08em; color: var(--muted); }
+.nav a {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .65rem .7rem;
+    margin-bottom: .15rem;
+    font-size: .9rem;
+    color: var(--muted);
+    text-decoration: none;
+    border-radius: 12px;
+    position: relative;
+}
+.nav a svg { width: 18px; height: 18px; flex: none; }
+.nav a:hover { background: var(--soft); color: var(--ink); }
+.nav a.active { color: var(--ink); font-weight: 600; }
+.nav a.active::before {
+    content: "";
+    position: absolute;
+    left: -1rem; top: 20%; bottom: 20%;
+    width: 4px;
+    background: var(--deep);
+    border-radius: 0 4px 4px 0;
+}
+.nav a.active svg { color: var(--deep); }
+.side-card {
+    margin-top: auto;
+    padding: 1.1rem;
+    color: #fff;
+    border-radius: 18px;
+    background:
+        radial-gradient(120% 90% at 100% 100%, rgba(108, 194, 93, .45), transparent 60%),
+        linear-gradient(160deg, #14532d, #0b2e19);
+}
+.side-card h3 { margin: 0 0 .3rem; font-size: .95rem; }
+.side-card p { margin: 0; font-size: .78rem; color: #cfe4cf; }
+
+@media (max-width: 860px) {
+    .sidebar { position: static; height: auto; }
+    .side-card { display: none; }
+}

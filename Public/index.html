@@ -193,7 +193,7 @@
             /* Access (log in, register, ...) */
             .access { display: grid; grid-template-columns: .9fr 1.1fr; gap: 2.5rem; align-items: start; }
             .access-card { background: var(--soft); border: 1px solid var(--line); border-radius: 22px; padding: 1.4rem; }
-            .tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: 1.3rem; padding: .3rem; background: #fff; border-radius: 999px; }
+            .tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: 1.3rem; padding: .3rem; background: #fff; border-radius: 22px; }
             .tabs button {
                 flex: 1 1 auto;
                 padding: .5rem .8rem;
@@ -215,6 +215,56 @@
             #forgetRoute a { text-decoration: underline; }
 
             footer.site-footer { width: min(1180px, 94%); margin: 1.2rem auto 0; padding: 0 0 2rem; color: #e6f1e1; font-size: .85rem; text-align: center; }
+
+
+            /* ---------- Side popup (toast) ---------- */
+            #toasts {
+                position: fixed;
+                top: 1rem; right: 1rem;
+                z-index: 100;
+                display: flex;
+                flex-direction: column;
+                gap: .6rem;
+                width: min(380px, calc(100% - 2rem));
+                pointer-events: none;
+            }
+            .toast {
+                display: flex;
+                align-items: flex-start;
+                gap: .7rem;
+                padding: .85rem .9rem .85rem 1rem;
+                color: #10230f;
+                font: .88rem/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+                background: #fff;
+                border-left: 5px solid #2e8b3a;
+                border-radius: 16px;
+                box-shadow: 0 14px 40px rgba(0, 0, 0, .28);
+                pointer-events: auto;
+                animation: toast-in .25s ease-out;
+            }
+            .toast.error { border-left-color: #c0392b; }
+            .toast .t-icon {
+                flex: none;
+                display: grid; place-items: center;
+                width: 22px; height: 22px;
+                margin-top: 1px;
+                color: #fff; font-size: .8rem; font-weight: 700;
+                background: #2e8b3a;
+                border-radius: 50%;
+            }
+            .toast.error .t-icon { background: #c0392b; }
+            .toast .t-text { flex: 1; }
+            .toast .t-close {
+                flex: none;
+                padding: 0 .2rem;
+                font-size: 1.2rem; line-height: 1;
+                color: #5b6b58;
+                background: none; border: 0;
+                cursor: pointer;
+            }
+            .toast.leaving { opacity: 0; transform: translateX(24px); transition: opacity .2s, transform .2s; }
+            @keyframes toast-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+            @media (prefers-reduced-motion: reduce) { .toast { animation: none; } .toast.leaving { transition: none; } }
 
             /* ---------- Responsive ---------- */
             @media (max-width: 900px) {
@@ -245,6 +295,7 @@
         </style>
     </head>
     <body>
+        <div id="toasts" aria-live="polite"></div>
 
         <!-- Shared artwork: rolling green hills (used for the background and the hero image) -->
         <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -488,6 +539,79 @@
         </footer>
 
         <script>
+
+            // ---------- Side popup (toast) ----------
+            // The server redirects here with ?msg=<code>. Only codes travel in the URL, never text.
+            var MESSAGES = {
+                registered:         ['success', 'Account created. You can log in now.'],
+                username_long:      ['error',   'Username should only have 20 characters.'],
+                weak_password:      ['error',   'Password must be 5 to 15 characters and include a capital letter, a number, and a special character.'],
+                already_registered: ['error',   'That username or email is already registered.'],
+                email_taken:        ['error',   'That email is already registered.'],
+                phone_taken:        ['error',   'That phone number is already registered.'],
+                username_taken:     ['error',   'That username is already taken.'],
+                bad_login:          ['error',   'Incorrect username or password. Try again.'],
+                code_sent:          ['success', 'If that username exists, a verification code was sent to its email.'],
+                pass_changed:       ['success', 'Password changed successfully. You can log in now.'],
+                pass_failed:        ['error',   'Username or code is incorrect. Try again.'],
+                name_changed:       ['success', 'Username changed successfully.'],
+                name_failed:        ['error',   'Incorrect old username or password. Try again.'],
+                name_taken:         ['error',   'That username is already taken.'],
+                same_as_default:    ['error',   'Choose a different username than the default.']
+            };
+
+            function showToast(type, message) {
+                var box = document.getElementById('toasts');
+                var toast = document.createElement('div');
+                toast.className = 'toast' + (type === 'error' ? ' error' : '');
+                toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+
+                var icon = document.createElement('span');
+                icon.className = 't-icon';
+                icon.textContent = type === 'error' ? '!' : '\u2713';
+
+                var text = document.createElement('span');
+                text.className = 't-text';
+                text.textContent = message;
+
+                var close = document.createElement('button');
+                close.className = 't-close';
+                close.type = 'button';
+                close.setAttribute('aria-label', 'Dismiss');
+                close.textContent = '\u00d7';
+
+                function remove() {
+                    toast.classList.add('leaving');
+                    setTimeout(function () { toast.remove(); }, 220);
+                }
+                close.addEventListener('click', remove);
+                setTimeout(remove, 7000);
+
+                toast.appendChild(icon);
+                toast.appendChild(text);
+                toast.appendChild(close);
+                box.appendChild(toast);
+            }
+
+            // Returns true when a message was shown
+            function showMessageFromUrl() {
+                var params = new URLSearchParams(location.search);
+                var code = params.get('msg');
+                if (!code) {
+                    return false;
+                }
+                var shown = false;
+                if (Object.prototype.hasOwnProperty.call(MESSAGES, code)) {
+                    showToast(MESSAGES[code][0], MESSAGES[code][1]);
+                    shown = true;
+                }
+                // Remove ?msg= so a refresh does not show it again
+                params.delete('msg');
+                var query = params.toString();
+                history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+                return shown;
+            }
+
             // Shows one form at a time and supports links like /index.html#login
             function showForm(id, updateHash) {
                 const target = document.getElementById(id);
@@ -522,7 +646,10 @@
                 }
             }
 
-            window.addEventListener('DOMContentLoaded', openFromHash);
+            window.addEventListener('DOMContentLoaded', function () {
+                showMessageFromUrl();
+                openFromHash();
+            });
             window.addEventListener('hashchange', openFromHash);
         </script>
     </body>
