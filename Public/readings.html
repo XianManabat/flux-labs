@@ -51,6 +51,14 @@
             .card-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: .9rem; }
             .select { padding: .5rem .9rem; font: inherit; font-size: .82rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
 
+            /* NEW: device rows (nearby + my devices) */
+            .device-row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .7rem .9rem; margin-bottom: .6rem; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; font-size: .86rem; }
+            .device-row small { color: var(--muted); }
+            .btn { padding: .45rem 1rem; font: inherit; font-size: .82rem; font-weight: 600; color: #fff; background: var(--green); border: 0; border-radius: 999px; cursor: pointer; }
+            .btn:hover { background: var(--deep); }
+            .dot { display: inline-block; width: 9px; height: 9px; margin-right: .4rem; border-radius: 50%; background: #b5bfb2; }
+            .dot.on { background: var(--green); }
+
             /* Latest reading per sensor */
             .readings { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
             .reading { padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--soft); }
@@ -113,6 +121,20 @@
                         </div>
                     </div>
 
+                    <!-- NEW: unclaimed devices found on the user's network -->
+                    <div class="card">
+                        <div class="card-head"><h2>Devices on your network</h2></div>
+                        <div id="nearby"></div>
+                        <p class="empty" id="nearbyEmpty">No new devices found.</p>
+                    </div>
+
+                    <!-- NEW: devices the user already owns, with online status -->
+                    <div class="card">
+                        <div class="card-head"><h2>My devices</h2></div>
+                        <div id="myDevices"></div>
+                        <p class="empty" id="myDevicesEmpty">You have not added a device yet.</p>
+                    </div>
+
                     <!-- Latest reading per sensor -->
                     <div class="card">
                         <div class="card-head"><h2>Latest readings</h2></div>
@@ -144,7 +166,12 @@
         </div>
 
         <script>
-            // Real data only. Until the device routes exist, the page shows empty states.
+            // Real data only. Empty states show until a device reports in.
+
+            // NEW: SQLite stores UTC like "2026-11-22 08:50:00". This converts it to local time.
+            function toLocal(t) {
+                return new Date(t.replace(' ', 'T') + 'Z').toLocaleString();
+            }
 
             // items: [{ name, value, unit, time }]
             function renderLatest(items) {
@@ -204,7 +231,9 @@
                     body.appendChild(tr);
                 });
 
+                // Rebuild the sensor dropdown, keeping the current selection if it still exists
                 var select = document.getElementById('sensorFilter');
+                var current = select.value;
                 select.length = 1;
                 Object.keys(sensors).forEach(function (s) {
                     var opt = document.createElement('option');
@@ -212,6 +241,8 @@
                     opt.textContent = s;
                     select.appendChild(opt);
                 });
+                select.value = current;
+                applyFilters();   // keep the search/filter applied after each refresh
             }
 
             // Search box and sensor filter both narrow the log rows
@@ -228,9 +259,98 @@
             document.getElementById('logSearch').addEventListener('input', applyFilters);
             document.getElementById('sensorFilter').addEventListener('change', applyFilters);
 
+            // ================= NEW: DEVICE + READING LOADERS =================
+
+            // Unclaimed devices on this network, each with an "Add device" button
+            async function loadNearby() {
+                var res = await fetch('/api/devices/nearby');
+                if (!res.ok) return;                         // not logged in: leave the empty state
+                var list = await res.json();
+
+                var box = document.getElementById('nearby');
+                box.textContent = '';
+                document.getElementById('nearbyEmpty').style.display = list.length ? 'none' : 'block';
+
+                list.forEach(function (d) {
+                    var row = document.createElement('div');
+                    row.className = 'device-row';
+
+                    var label = document.createElement('span');
+                    label.textContent = 'Device ' + d.device_id;
+
+                    var btn = document.createElement('button');
+                    btn.className = 'btn';
+                    btn.textContent = 'Add device';
+                    btn.onclick = async function () {
+                        btn.disabled = true;
+                        await fetch('/api/devices/claim', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ device_id: d.device_id })
+                        });
+                        load();                              // refresh everything after claiming
+                    };
+
+                    row.appendChild(label);
+                    row.appendChild(btn);
+                    box.appendChild(row);
+                });
+            }
+
+            // Devices the user owns, with an online/offline dot
+            async function loadMyDevices() {
+                var res = await fetch('/api/devices');
+                if (!res.ok) return;
+                var list = await res.json();
+
+                var box = document.getElementById('myDevices');
+                box.textContent = '';
+                document.getElementById('myDevicesEmpty').style.display = list.length ? 'none' : 'block';
+
+                list.forEach(function (d) {
+                    var row = document.createElement('div');
+                    row.className = 'device-row';
+
+                    var label = document.createElement('span');
+                    var dot = document.createElement('span');
+                    dot.className = 'dot' + (d.online ? ' on' : '');
+                    label.appendChild(dot);
+                    label.appendChild(document.createTextNode('Device ' + d.device_id));
+
+                    var seen = document.createElement('small');
+                    seen.textContent = (d.online ? 'Online' : 'Offline') + ' - last seen ' + toLocal(d.last_seen);
+
+                    row.appendChild(label);
+                    row.appendChild(seen);
+                    box.appendChild(row);
+                });
+            }
+
+            // The user's readings, fed into the render functions above
+            async function loadReadings() {
+                var res = await fetch('/api/readings');
+                if (!res.ok) return;
+                var rows = await res.json();
+
+                // Rows arrive newest first, so the first row per sensor is its latest reading
+                var latest = {};
+                rows.forEach(function (r) { if (!latest[r.sensor]) latest[r.sensor] = r; });
+
+                renderLatest(Object.values(latest).map(function (r) {
+                    return { name: r.sensor, value: r.value, unit: r.unit, time: toLocal(r.time) };
+                }));
+                renderLog(rows.map(function (r) {
+                    return { time: toLocal(r.time), sensor: r.sensor, value: r.value + ' ' + r.unit, status: 'ok' };
+                }));
+            }
+
+            function load() { loadNearby(); loadMyDevices(); loadReadings(); }
+
             window.addEventListener('DOMContentLoaded', function () {
-                renderLatest([]);
+                renderLatest([]);                            // start with empty states
                 renderLog([]);
+                load();
+                setInterval(load, 5000);                     // refresh every 5 seconds
             });
         </script>
     </body>

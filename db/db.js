@@ -18,5 +18,13 @@ db.exec(`
     `);
 
     
+db.prepare(`CREATE TABLE IF NOT EXISTS readings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id TEXT,
+  sensor TEXT,
+  value REAL,
+  unit TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+)`).run();
 
 module.exports = db;

@@ -1,6 +1,4 @@
 // wag gagalawin ----------------------------------------------
-// wag gagalawin ----------------------------------------------
-// wag gagalawin ----------------------------------------------
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
@@ -14,14 +12,22 @@ const { editUsers } = require('../models/usermodel');
 const { verificationCode } = require('../utils/mailer')
 const { requireLogin } = require('../middleware/auth')
 const session = require('express-session');
+const db = require('../db/db');                      // NEW: database access for devices and readings
 const app = express();
 const PORT = process.env.PORT || 3000;
 //----
 function back( res, code, form) {
     res.redirect('/index.html?msg=' + code + '#' + form);
 };
+
+// NEW: get the visitor's public IP.
+// Behind the Cloudflare tunnel, the real IP is in the cf-connecting-ip header.
+function getIP(req) {
+    return req.headers['cf-connecting-ip'] || req.ip;
+}
 // ----------------------------------------------
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());                             // NEW: lets Express read JSON bodies (ESP32 and fetch)
 app.use(express.static(path.join(__dirname, '..' , 'public')));
 app.use(session({
     secret: process.env.SESSION_SECRET,
@@ -106,6 +112,67 @@ app.post('/changeName', ( req , res) => {
         if (err.message.includes('users.username')) return back( res , 'name_taken' , 'changeName' );
         throw err;
     }
+});
+
+// ================= NEW: IoT DEVICE ROUTES =================
+
+// 1) ESP32 reports in. Registers the device automatically on first contact.
+//    Expected body: { device_id, readings: [ { sensor, value, unit } ] }
+app.post('/api/device/readings', (req, res) => {
+    // Only devices that know the secret key can send data
+    if (req.headers['x-api-key'] !== process.env.DEVICE_KEY) return res.sendStatus(401);
+
+    const { device_id, readings } = req.body;
+    if (!device_id || !Array.isArray(readings)) return res.sendStatus(400);
+
+    // Create the device row, or update its IP and last_seen if it already exists
+    db.prepare(`INSERT INTO devices (device_id, last_ip, last_seen)
+                VALUES (?, ?, datetime('now'))
+                ON CONFLICT(device_id) DO UPDATE SET
+                last_ip = excluded.last_ip, last_seen = datetime('now')`)
+      .run(device_id, getIP(req));
+
+    // Save every reading in the request
+    const insert = db.prepare(
+        'INSERT INTO readings (device_id, sensor, value, unit) VALUES (?,?,?,?)');
+    readings.forEach(r => insert.run(device_id, r.sensor, r.value, r.unit));
+
+    res.json({ ok: true });
+});
+
+// 2) Unclaimed devices on the same network as the logged-in user.
+//    "Same network" = same public IP, and the device reported in the last 10 minutes.
+app.get('/api/devices/nearby', requireLogin, (req, res) => {
+    const rows = db.prepare(`SELECT device_id, last_seen FROM devices
+        WHERE owner_username IS NULL AND last_ip = ?
+        AND last_seen > datetime('now', '-10 minutes')`).all(getIP(req));
+    res.json(rows);
+});
+
+// 3) Claim a device. Works only if it is unclaimed AND on the user's network.
+app.post('/api/devices/claim', requireLogin, (req, res) => {
+    const result = db.prepare(`UPDATE devices SET owner_username = ?
+        WHERE device_id = ? AND owner_username IS NULL AND last_ip = ?`)
+      .run(req.session.username, req.body.device_id, getIP(req));
+
+    res.json({ ok: result.changes === 1 });   // true if one row was updated
+});
+
+// 4) The logged-in user's own devices, with an online flag (seen in the last 30 s).
+app.get('/api/devices', requireLogin, (req, res) => {
+    const rows = db.prepare(`SELECT device_id, last_seen,
+        last_seen > datetime('now', '-30 seconds') AS online
+        FROM devices WHERE owner_username = ?`).all(req.session.username);
+    res.json(rows);
+});
+
+// 5) Latest readings, only from devices owned by the logged-in user.
+app.get('/api/readings', requireLogin, (req, res) => {
+    const rows = db.prepare(`SELECT r.device_id, r.sensor, r.value, r.unit, r.created_at AS time
+        FROM readings r JOIN devices d ON d.device_id = r.device_id
+        WHERE d.owner_username = ? ORDER BY r.id DESC LIMIT 200`)
+      .all(req.session.username);
+    res.json(rows);
 });
 
 // do not tamper ------------------------------------------------------
