@@ -51,13 +51,21 @@
             .card-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: .9rem; }
             .select { padding: .5rem .9rem; font: inherit; font-size: .82rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
 
-            /* NEW: device rows (nearby + my devices) */
+            /* Device rows (nearby + my devices) */
             .device-row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .7rem .9rem; margin-bottom: .6rem; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; font-size: .86rem; }
             .device-row small { color: var(--muted); }
             .btn { padding: .45rem 1rem; font: inherit; font-size: .82rem; font-weight: 600; color: #fff; background: var(--green); border: 0; border-radius: 999px; cursor: pointer; }
             .btn:hover { background: var(--deep); }
             .dot { display: inline-block; width: 9px; height: 9px; margin-right: .4rem; border-radius: 50%; background: #b5bfb2; }
             .dot.on { background: var(--green); }
+
+            /* NEW: mode buttons */
+            .mode-btns { display: flex; gap: .7rem; flex-wrap: wrap; }
+            .mode-btn { flex: 1; min-width: 130px; padding: .8rem 1rem; font: inherit; font-size: .9rem; font-weight: 600; color: var(--deep); background: var(--soft); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+            .mode-btn:hover:not(:disabled) { background: #e4eee0; }
+            .mode-btn.active { color: #fff; background: var(--green); border-color: var(--green); }
+            .mode-btn:disabled { opacity: .5; cursor: not-allowed; }
+            .mode-msg { margin-top: .7rem; font-size: .82rem; color: var(--muted); }
 
             /* Latest reading per sensor */
             .readings { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
@@ -121,18 +129,32 @@
                         </div>
                     </div>
 
-                    <!-- NEW: unclaimed devices found on the user's network -->
+                    <!-- Unclaimed devices found on the user's network -->
                     <div class="card">
                         <div class="card-head"><h2>Devices on your network</h2></div>
                         <div id="nearby"></div>
                         <p class="empty" id="nearbyEmpty">No new devices found.</p>
                     </div>
 
-                    <!-- NEW: devices the user already owns, with online status -->
+                    <!-- Devices the user already owns, with online status -->
                     <div class="card">
                         <div class="card-head"><h2>My devices</h2></div>
                         <div id="myDevices"></div>
                         <p class="empty" id="myDevicesEmpty">You have not added a device yet.</p>
+                    </div>
+
+                    <!-- NEW: device mode control -->
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>Device mode</h2>
+                            <select class="select" id="modeDevice" aria-label="Select device"></select>
+                        </div>
+                        <div class="mode-btns">
+                            <button class="mode-btn" data-mode="AUTO" disabled>Auto mode</button>
+                            <button class="mode-btn" data-mode="MAINTENANCE" disabled>Maintenance mode</button>
+                            <button class="mode-btn" data-mode="SLEEP" disabled>Sleep mode</button>
+                        </div>
+                        <p class="mode-msg" id="modeMsg">Add a device to control its mode.</p>
                     </div>
 
                     <!-- Latest reading per sensor -->
@@ -168,7 +190,7 @@
         <script>
             // Real data only. Empty states show until a device reports in.
 
-            // NEW: SQLite stores UTC like "2026-11-22 08:50:00". This converts it to local time.
+            // SQLite stores UTC like "2026-11-22 08:50:00". This converts it to local time.
             function toLocal(t) {
                 return new Date(t.replace(' ', 'T') + 'Z').toLocaleString();
             }
@@ -259,7 +281,81 @@
             document.getElementById('logSearch').addEventListener('input', applyFilters);
             document.getElementById('sensorFilter').addEventListener('change', applyFilters);
 
-            // ================= NEW: DEVICE + READING LOADERS =================
+            // ================= DEVICE MODE CONTROL (NEW) =================
+
+            var myDevicesList = [];                          // latest list from /api/devices
+            var modeLabels = { AUTO: 'Auto', MAINTENANCE: 'Maintenance', SLEEP: 'Sleep' };
+
+            // Fill the device dropdown (keeping the selection) and highlight the active mode
+            function renderModeControls() {
+                var select = document.getElementById('modeDevice');
+                var buttons = document.querySelectorAll('.mode-btn');
+                var msg = document.getElementById('modeMsg');
+                var current = select.value;
+
+                select.textContent = '';
+                myDevicesList.forEach(function (d) {
+                    var opt = document.createElement('option');
+                    opt.value = d.device_id;
+                    opt.textContent = 'Device ' + d.device_id;
+                    select.appendChild(opt);
+                });
+                if (current) select.value = current;
+
+                var device = myDevicesList.find(function (d) { return String(d.device_id) === select.value; });
+
+                buttons.forEach(function (b) {
+                    b.disabled = !device;
+                    b.classList.toggle('active', !!device && device.mode === b.dataset.mode);
+                });
+
+                if (!device) {
+                    msg.textContent = 'Add a device to control its mode.';
+                } else if (!msg.dataset.keep) {
+                    msg.textContent = device.mode
+                        ? 'Current mode: ' + (modeLabels[device.mode] || device.mode) + '.'
+                        : 'Current mode unknown.';
+                }
+            }
+
+            // Send the chosen mode to the server for the selected device
+            async function setMode(mode) {
+                var select = document.getElementById('modeDevice');
+                var msg = document.getElementById('modeMsg');
+                var buttons = document.querySelectorAll('.mode-btn');
+                if (!select.value) return;
+
+                buttons.forEach(function (b) { b.disabled = true; });
+                msg.dataset.keep = '1';
+                msg.textContent = 'Sending ' + modeLabels[mode] + ' command...';
+
+                try {
+                    var res = await fetch('/api/devices/mode', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ device_id: select.value, mode: mode })
+                    });
+                    if (!res.ok) throw new Error('Request failed (' + res.status + ')');
+                    msg.textContent = modeLabels[mode] + ' mode command sent.';
+                } catch (err) {
+                    msg.textContent = 'Could not change mode: ' + err.message;
+                }
+
+                await loadMyDevices();
+                delete msg.dataset.keep;                     // go back to showing the current mode on refresh
+                buttons.forEach(function (b) { b.disabled = false; });
+                renderModeControls();
+            }
+
+            document.querySelectorAll('.mode-btn').forEach(function (b) {
+                b.addEventListener('click', function () { setMode(b.dataset.mode); });
+            });
+            document.getElementById('modeDevice').addEventListener('change', function () {
+                document.getElementById('modeMsg').removeAttribute('data-keep');
+                renderModeControls();
+            });
+
+            // ================= DEVICE + READING LOADERS =================
 
             // Unclaimed devices on this network, each with an "Add device" button
             async function loadNearby() {
@@ -297,11 +393,12 @@
                 });
             }
 
-            // Devices the user owns, with an online/offline dot
+            // Devices the user owns, with an online/offline dot and current mode
             async function loadMyDevices() {
                 var res = await fetch('/api/devices');
                 if (!res.ok) return;
                 var list = await res.json();
+                myDevicesList = list;
 
                 var box = document.getElementById('myDevices');
                 box.textContent = '';
@@ -318,12 +415,15 @@
                     label.appendChild(document.createTextNode('Device ' + d.device_id));
 
                     var seen = document.createElement('small');
-                    seen.textContent = (d.online ? 'Online' : 'Offline') + ' - last seen ' + toLocal(d.last_seen);
+                    seen.textContent = (d.mode ? (modeLabels[d.mode] || d.mode) + ' mode - ' : '') +
+                        (d.online ? 'Online' : 'Offline') + ' - last seen ' + toLocal(d.last_seen);
 
                     row.appendChild(label);
                     row.appendChild(seen);
                     box.appendChild(row);
                 });
+
+                renderModeControls();
             }
 
             // The user's readings, fed into the render functions above
