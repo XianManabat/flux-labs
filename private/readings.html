@@ -51,6 +51,12 @@
             .card-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: .9rem; }
             .select { padding: .5rem .9rem; font: inherit; font-size: .82rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
 
+            /* Manual IP form inside "Devices on your network" */
+            .manual-ip-form { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+            .manual-ip-input { padding: .52rem .85rem; font: inherit; font-size: .84rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; min-width: 190px; }
+            .manual-ip-input:focus { outline: none; border-color: var(--green); background: #fff; }
+            .manual-ip-status { margin-top: .5rem; font-size: .82rem; color: var(--muted); }
+
             /* Device rows (nearby + my devices) */
             .device-row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .7rem .9rem; margin-bottom: .6rem; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; font-size: .86rem; }
             .device-row small { color: var(--muted); }
@@ -139,11 +145,31 @@
                         </div>
                     </div>
 
-                    <!-- Unclaimed devices found on the user's network -->
+                    <!-- Unclaimed devices found on the user's network + manual IP join -->
                     <div class="card">
                         <div class="card-head"><h2>Devices on your network</h2></div>
                         <div id="nearby"></div>
                         <p class="empty" id="nearbyEmpty">No new devices found.</p>
+
+                        <form class="manual-ip-form" id="manualIpForm">
+                            <input
+                                type="text"
+                                class="manual-ip-input"
+                                id="manualDeviceIp"
+                                placeholder="Device IP address"
+                                aria-label="Device IP address"
+                                required
+                            >
+                            <input
+                                type="text"
+                                class="manual-ip-input"
+                                id="manualDeviceId"
+                                placeholder="Device ID (optional)"
+                                aria-label="Device ID (optional)"
+                            >
+                            <button type="submit" class="btn" id="manualAddBtn">Add device by IP</button>
+                        </form>
+                        <p class="manual-ip-status" id="manualIpStatus" aria-live="polite"></p>
                     </div>
 
                     <!-- Devices the user already owns, with online status -->
@@ -465,6 +491,51 @@
                     box.appendChild(row);
                 });
             }
+
+            // Manual device join by IP address (with optional Device ID)
+            document.getElementById('manualIpForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                var ipInput = document.getElementById('manualDeviceIp');
+                var idInput = document.getElementById('manualDeviceId');
+                var status = document.getElementById('manualIpStatus');
+                var btn = document.getElementById('manualAddBtn');
+
+                var ip = ipInput.value.trim();
+                var deviceId = idInput.value.trim();
+                if (!ip) return;
+
+                btn.disabled = true;
+                status.style.color = 'var(--muted)';
+                status.textContent = 'Joining device at ' + ip + '...';
+
+                try {
+                    var payload = { ip: ip };
+                    if (deviceId) payload.device_id = deviceId;
+
+                    var res = await fetch('/api/devices/claim', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    var data = await res.json();
+
+                    if (res.ok && data.ok) {
+                        status.style.color = 'var(--deep)';
+                        status.textContent = 'Device added to My devices.';
+                        ipInput.value = '';
+                        idInput.value = '';
+                        load();
+                    } else {
+                        status.style.color = '#a32a1d';
+                        status.textContent = data.error || 'No matching unclaimed device found for that IP.';
+                    }
+                } catch (err) {
+                    status.style.color = '#a32a1d';
+                    status.textContent = 'Could not join device: ' + err.message;
+                } finally {
+                    btn.disabled = false;
+                }
+            });
 
             // Devices the user owns, with an online/offline dot and current mode
             async function loadMyDevices() {

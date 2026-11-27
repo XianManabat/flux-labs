@@ -244,7 +244,7 @@
                     </label>
 
                     <div class="top-right">
-                        <a class="icon-btn" href="/notificationPage.html" aria-label="Notifications">
+                        <a class="icon-btn" href="/private/notificationPage.html" aria-label="Notifications">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>
                         </a>
                         <div class="user">
@@ -276,25 +276,25 @@
                     <div class="stats">
                         <div class="card stat hero">
                             <span class="label">Device status</span>
-                            <a class="go" href="/readings.html" aria-label="Open readings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+                            <a class="go" href="/private/readings.html" aria-label="Open readings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
                             <span class="value" id="statStatus">Offline</span>
                             <span class="note" id="statStatusNote">No device connected yet</span>
                         </div>
                         <div class="card stat">
                             <span class="label">Sensors reporting</span>
-                            <a class="go" href="/readings.html" aria-label="Open readings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+                            <a class="go" href="/private/readings.html" aria-label="Open readings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
                             <span class="value" id="statSensors">&mdash;</span>
                             <span class="note">Waiting for data</span>
                         </div>
                         <div class="card stat">
                             <span class="label">Active outputs</span>
-                            <a class="go" href="/readings.html" aria-label="Open readings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+                            <a class="go" href="/private/readings.html" aria-label="Open readings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
                             <span class="value" id="statOutputs">&mdash;</span>
                             <span class="note">Waiting for data</span>
                         </div>
                         <div class="card stat">
                             <span class="label">Alerts</span>
-                            <a class="go" href="/notificationPage.html" aria-label="Open notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+                            <a class="go" href="/private/notificationPage.html" aria-label="Open notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
                             <span class="value" id="statAlerts">&mdash;</span>
                             <span class="note">None to show</span>
                         </div>
@@ -346,7 +346,8 @@
                                 <span id="trackerMode">Unknown</span>
                                 <small id="trackerSince">No mode change recorded</small>
                             </div>
-                            <div class="controls">
+                            <div 
+                            class="controls">
                                 <button class="round" type="button" id="btnSleep" disabled aria-label="Sleep command" title="Available once the device is connected">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
                                 </button>

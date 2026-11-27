@@ -118,7 +118,11 @@ app.post('/changeName', ( req , res) => {
 
 // 1) ESP32 reports in. Registers the device automatically on first contact.
 //    Expected body: { device_id, readings: [ { sensor, value, unit } ] }
+//    Replies with { ok, mode, log_interval } so the ESP32 knows what to do.
 app.post('/api/device/readings', (req, res) => {
+    // DEBUG: remove after the 401 is fixed (it prints your key)
+    console.log('got:', req.headers['x-api-key'], 'expected:', process.env.DEVICE_KEY);
+
     // Only devices that know the secret key can send data
     if (req.headers['x-api-key'] !== process.env.DEVICE_KEY) return res.sendStatus(401);
 
@@ -132,12 +136,14 @@ app.post('/api/device/readings', (req, res) => {
                 last_ip = excluded.last_ip, last_seen = datetime('now')`)
       .run(device_id, getIP(req));
 
-    // Save every reading in the request
+    // Save every reading in the request (empty array = heartbeat only)
     const insert = db.prepare(
         'INSERT INTO readings (device_id, sensor, value, unit) VALUES (?,?,?,?)');
     readings.forEach(r => insert.run(device_id, r.sensor, r.value, r.unit));
 
-    res.json({ ok: true });
+    // Tell the ESP32 its current mode
+    const dev = db.prepare('SELECT mode FROM devices WHERE device_id = ?').get(device_id);
+    res.json({ ok: true, mode: (dev && dev.mode) || 'AUTO', log_interval: 3 });
 });
 
 // 2) Unclaimed devices on the same network as the logged-in user.
@@ -149,18 +155,44 @@ app.get('/api/devices/nearby', requireLogin, (req, res) => {
     res.json(rows);
 });
 
-// 3) Claim a device. Works only if it is unclaimed AND on the user's network.
+// 3) Claim a device. Used by the "Add device" button and by the manual IP form.
+//    Body: { device_id }            -> button: device must be on the user's own network
+//          { ip, device_id? }       -> manual: the typed IP is matched against the device's last IP
+//    If only an IP is given, it must match exactly one recently seen unclaimed device.
 app.post('/api/devices/claim', requireLogin, (req, res) => {
-    const result = db.prepare(`UPDATE devices SET owner_username = ?
-        WHERE device_id = ? AND owner_username IS NULL AND last_ip = ?`)
-      .run(req.session.username, req.body.device_id, getIP(req));
+    const deviceId = String(req.body.device_id || '').trim();
+    const ip = String(req.body.ip || '').trim() || getIP(req);
 
-    res.json({ ok: result.changes === 1 });   // true if one row was updated
+    let target = deviceId;
+    if (!target) {
+        const found = db.prepare(`SELECT device_id FROM devices
+            WHERE owner_username IS NULL AND last_ip = ?
+            AND last_seen > datetime('now', '-10 minutes')`).all(ip);
+
+        if (found.length === 0) {
+            return res.json({ ok: false, error: 'No unclaimed device has reported from that IP in the last 10 minutes.' });
+        }
+        if (found.length > 1) {
+            return res.json({ ok: false, error: 'More than one device is on that IP. Enter the Device ID too.' });
+        }
+        target = found[0].device_id;
+    }
+
+    const result = db.prepare(`UPDATE devices SET owner_username = ?
+        WHERE device_id = ? AND owner_username IS NULL AND last_ip = ?
+        AND last_seen > datetime('now', '-10 minutes')`)
+      .run(req.session.username, target, ip);
+
+    if (result.changes !== 1) {
+        return res.json({ ok: false, error: 'Device not found, already claimed, or not seen recently at that IP.' });
+    }
+    res.json({ ok: true });
 });
 
 // 4) The logged-in user's own devices, with an online flag (seen in the last 30 s).
+//    Also returns the device mode and when it last changed.
 app.get('/api/devices', requireLogin, (req, res) => {
-    const rows = db.prepare(`SELECT device_id, last_seen,
+    const rows = db.prepare(`SELECT device_id, last_seen, mode, mode_updated_at,
         last_seen > datetime('now', '-30 seconds') AS online
         FROM devices WHERE owner_username = ?`).all(req.session.username);
     res.json(rows);
@@ -173,6 +205,24 @@ app.get('/api/readings', requireLogin, (req, res) => {
         WHERE d.owner_username = ? ORDER BY r.id DESC LIMIT 200`)
       .all(req.session.username);
     res.json(rows);
+});
+
+// 6) Change a device's mode. The WHERE clause includes owner_username,
+//    so a user can only change devices that belong to them.
+const MODES = ['AUTO', 'MAINTENANCE', 'SLEEP'];
+
+app.post('/api/devices/mode', requireLogin, (req, res) => {
+    const { device_id, mode } = req.body;
+    if (!device_id || !MODES.includes(mode)) return res.sendStatus(400);
+
+    const result = db.prepare(`UPDATE devices
+        SET mode = ?, mode_updated_at = datetime('now')
+        WHERE device_id = ? AND owner_username = ?`)
+      .run(mode, device_id, req.session.username);
+
+    // "Not found" and "not yours" give the same answer, so nothing leaks about other users' devices
+    if (result.changes !== 1) return res.sendStatus(404);
+    res.json({ ok: true, mode });
 });
 
 // do not tamper ------------------------------------------------------
