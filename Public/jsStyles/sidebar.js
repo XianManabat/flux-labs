@@ -12,11 +12,11 @@
     // To add a page later, add one line here.
     var MENU = [
         { label: 'Dashboard',     href: '/private/dashboard.html', icon: 'dashboard' },
-        { label: 'Readings',      href: '/readings.html',          icon: 'readings' },
-        { label: 'Notifications', href: '/notificationPage.html',  icon: 'notifications' }
+        { label: 'Readings',      href: '/private//readings.html',          icon: 'readings' },
+        { label: 'Notifications', href: '/private//notificationPage.html',  icon: 'notifications' }
     ];
     var GENERAL = [
-        { label: 'Settings', href: '/settings.html', icon: 'settings' },
+        { label: 'Settings', href: '/private//settings.html', icon: 'settings' },
         { label: 'Logout',   href: '/logout',        icon: 'logout' }
     ];
 

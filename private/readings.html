@@ -67,6 +67,16 @@
             .mode-btn:disabled { opacity: .5; cursor: not-allowed; }
             .mode-msg { margin-top: .7rem; font-size: .82rem; color: var(--muted); }
 
+            /* Mode press history box */
+            .mode-history { margin-top: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
+            .mode-history-head { display: flex; align-items: center; justify-content: space-between; padding: .6rem .9rem; border-bottom: 1px solid var(--line); font-size: .82rem; font-weight: 600; color: var(--muted); }
+            .mode-history-head button { padding: .25rem .7rem; font: inherit; font-size: .74rem; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+            .mode-history-list { max-height: 200px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+            .mode-history-list li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .55rem .9rem; border-bottom: 1px solid var(--line); font-size: .82rem; }
+            .mode-history-list li:last-child { border-bottom: 0; }
+            .mode-history-list small { color: var(--muted); }
+            .mode-history-empty { padding: .9rem; text-align: center; font-size: .82rem; color: var(--muted); }
+
             /* Latest reading per sensor */
             .readings { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
             .reading { padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--soft); }
@@ -150,11 +160,20 @@
                             <select class="select" id="modeDevice" aria-label="Select device"></select>
                         </div>
                         <div class="mode-btns">
-                            <button class="mode-btn" data-mode="AUTO" disabled>Auto mode</button>
-                            <button class="mode-btn" data-mode="MAINTENANCE" disabled>Maintenance mode</button>
-                            <button class="mode-btn" data-mode="SLEEP" disabled>Sleep mode</button>
+                            <button class="mode-btn" data-mode="AUTO">Auto mode</button>
+                            <button class="mode-btn" data-mode="MAINTENANCE">Maintenance mode</button>
+                            <button class="mode-btn" data-mode="SLEEP">Sleep mode</button>
                         </div>
                         <p class="mode-msg" id="modeMsg">Add a device to control its mode.</p>
+
+                        <div class="mode-history">
+                            <div class="mode-history-head">
+                                <span>Modes pressed</span>
+                                <button type="button" id="clearHistory">Clear</button>
+                            </div>
+                            <ul class="mode-history-list" id="modeHistory"></ul>
+                            <p class="mode-history-empty" id="modeHistoryEmpty">No mode buttons pressed yet.</p>
+                        </div>
                     </div>
 
                     <!-- Latest reading per sensor -->
@@ -304,13 +323,15 @@
 
                 var device = myDevicesList.find(function (d) { return String(d.device_id) === select.value; });
 
+                // Buttons are never disabled. The active one follows the device mode,
+                // or the last button pressed when no device mode is available.
+                var active = (device && device.mode) || pressedMode;
                 buttons.forEach(function (b) {
-                    b.disabled = !device;
-                    b.classList.toggle('active', !!device && device.mode === b.dataset.mode);
+                    b.classList.toggle('active', active === b.dataset.mode);
                 });
 
                 if (!device) {
-                    msg.textContent = 'Add a device to control its mode.';
+                    if (!msg.dataset.keep) msg.textContent = 'No device selected. Button presses are only logged below.';
                 } else if (!msg.dataset.keep) {
                     msg.textContent = device.mode
                         ? 'Current mode: ' + (modeLabels[device.mode] || device.mode) + '.'
@@ -318,32 +339,84 @@
                 }
             }
 
-            // Send the chosen mode to the server for the selected device
+            // ---- Mode press history box (kept in this browser) ----
+            var pressedMode = null;
+            var modeHistory = [];
+            try { modeHistory = JSON.parse(localStorage.getItem('modeHistory') || '[]'); } catch (e) { modeHistory = []; }
+
+            function saveHistory() {
+                try { localStorage.setItem('modeHistory', JSON.stringify(modeHistory.slice(0, 50))); } catch (e) {}
+            }
+
+            function renderHistory() {
+                var list = document.getElementById('modeHistory');
+                list.textContent = '';
+                document.getElementById('modeHistoryEmpty').style.display = modeHistory.length ? 'none' : 'block';
+
+                modeHistory.slice(0, 50).forEach(function (h) {
+                    var li = document.createElement('li');
+
+                    var left = document.createElement('span');
+                    var tag = document.createElement('span');
+                    tag.className = 'tag ' + (h.ok ? 'ok' : 'warn');
+                    tag.textContent = modeLabels[h.mode] || h.mode;
+                    left.appendChild(tag);
+                    left.appendChild(document.createTextNode(' ' + (h.device ? 'Device ' + h.device : 'No device')));
+
+                    var right = document.createElement('small');
+                    right.textContent = h.result + ' - ' + new Date(h.time).toLocaleString();
+
+                    li.appendChild(left);
+                    li.appendChild(right);
+                    list.appendChild(li);
+                });
+            }
+
+            function addHistory(mode, device, ok, result) {
+                modeHistory.unshift({ mode: mode, device: device, ok: ok, result: result, time: Date.now() });
+                saveHistory();
+                renderHistory();
+            }
+
+            document.getElementById('clearHistory').addEventListener('click', function () {
+                modeHistory = [];
+                saveHistory();
+                renderHistory();
+            });
+
+            // Log the press, then send the chosen mode to the server for the selected device
             async function setMode(mode) {
                 var select = document.getElementById('modeDevice');
                 var msg = document.getElementById('modeMsg');
-                var buttons = document.querySelectorAll('.mode-btn');
-                if (!select.value) return;
+                var deviceId = select.value;
 
-                buttons.forEach(function (b) { b.disabled = true; });
+                pressedMode = mode;
                 msg.dataset.keep = '1';
-                msg.textContent = 'Sending ' + modeLabels[mode] + ' command...';
 
+                if (!deviceId) {
+                    msg.textContent = modeLabels[mode] + ' pressed. No device selected, so nothing was sent.';
+                    addHistory(mode, '', false, 'Not sent');
+                    renderModeControls();
+                    return;
+                }
+
+                msg.textContent = 'Sending ' + modeLabels[mode] + ' command...';
                 try {
                     var res = await fetch('/api/devices/mode', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ device_id: select.value, mode: mode })
+                        body: JSON.stringify({ device_id: deviceId, mode: mode })
                     });
                     if (!res.ok) throw new Error('Request failed (' + res.status + ')');
                     msg.textContent = modeLabels[mode] + ' mode command sent.';
+                    addHistory(mode, deviceId, true, 'Sent');
                 } catch (err) {
                     msg.textContent = 'Could not change mode: ' + err.message;
+                    addHistory(mode, deviceId, false, 'Failed');
                 }
 
                 await loadMyDevices();
                 delete msg.dataset.keep;                     // go back to showing the current mode on refresh
-                buttons.forEach(function (b) { b.disabled = false; });
                 renderModeControls();
             }
 
@@ -447,6 +520,8 @@
             function load() { loadNearby(); loadMyDevices(); loadReadings(); }
 
             window.addEventListener('DOMContentLoaded', function () {
+                renderHistory();
+                renderModeControls();
                 renderLatest([]);                            // start with empty states
                 renderLog([]);
                 load();
