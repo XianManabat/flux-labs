@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Flux Labs - Dashboard</title>
+        <link rel="stylesheet" href="/css/sidebar.css">
+        <style>
+            :root {
+                --ink: #10230f;
+                --muted: #6b7a68;
+                --green: #2e8b3a;
+                --deep: #14532d;
+                --line: #e3eadf;
+                --soft: #f3f7f1;
+                --page: #e9eee7;
+                --card: #ffffff;
+                --font: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+            }
+
+            * { box-sizing: border-box; }
+            body {
+                margin: 0;
+                min-height: 100vh;
+                font-family: var(--font);
+                color: var(--ink);
+                background: var(--page);
+                line-height: 1.45;
+            }
+            a { color: inherit; text-decoration: none; }
+            h1, h2, h3, p { margin: 0; }
+            button { font: inherit; }
+            :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+            .app {
+                display: grid;
+                grid-template-columns: 240px 1fr;
+                gap: 1rem;
+                padding: 1rem;
+                min-height: 100vh;
+            }
+
+            /* ---------- Main ---------- */
+            .main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+            .topbar {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+                padding: .8rem 1rem;
+                background: var(--card);
+                border-radius: 24px;
+            }
+            .search { flex: 1; position: relative; max-width: 440px; }
+            .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); }
+            .search input {
+                width: 100%;
+                padding: .7rem 1rem .7rem 2.6rem;
+                font: inherit;
+                font-size: .9rem;
+                color: var(--ink);
+                background: var(--soft);
+                border: 1px solid var(--line);
+                border-radius: 999px;
+            }
+            .search input:focus { outline: none; border-color: var(--green); background: #fff; }
+            .top-right { margin-left: auto; display: flex; align-items: center; gap: .8rem; }
+            .icon-btn {
+                display: grid; place-items: center;
+                width: 42px; height: 42px;
+                color: var(--ink);
+                background: var(--soft);
+                border: 1px solid var(--line);
+                border-radius: 50%;
+            }
+            .icon-btn:hover { background: #e4eee0; }
+            .icon-btn svg { width: 18px; height: 18px; }
+            .user { display: flex; align-items: center; gap: .6rem; }
+            .avatar {
+                display: grid; place-items: center;
+                width: 42px; height: 42px;
+                color: #fff; font-weight: 700;
+                background: linear-gradient(135deg, #2e8b3a, #14532d);
+                border-radius: 50%;
+            }
+            .user strong { display: block; font-size: .88rem; line-height: 1.2; }
+            .user small { font-size: .75rem; color: var(--muted); }
+
+            .content { padding: 1.6rem; background: var(--card); border-radius: 24px; }
+            .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+            .page-head h1 { font-size: 2rem; letter-spacing: -.02em; }
+            .page-head p { margin-top: .2rem; font-size: .88rem; color: var(--muted); }
+
+            /* Mode switch */
+            .modes { display: inline-flex; padding: .3rem; background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
+            .modes button {
+                padding: .55rem 1.1rem;
+                font-size: .82rem; font-weight: 600;
+                color: var(--muted);
+                background: transparent;
+                border: 0; border-radius: 999px;
+                cursor: pointer;
+            }
+            .modes button.active { color: #fff; background: var(--deep); }
+            .modes button:disabled { cursor: not-allowed; opacity: .6; }
+
+            /* Cards */
+            .card { padding: 1.2rem; background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+            .card h2 { font-size: 1.02rem; font-weight: 600; margin-bottom: .9rem; }
+            .card-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .9rem; }
+            .card-head h2 { margin: 0; }
+            .pill-btn {
+                display: inline-flex; align-items: center; gap: .3rem;
+                padding: .35rem .8rem;
+                font-size: .78rem; font-weight: 600;
+                color: var(--deep);
+                background: transparent;
+                border: 1px solid var(--deep);
+                border-radius: 999px;
+                cursor: pointer;
+            }
+            .pill-btn:hover { background: var(--soft); }
+
+            .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }
+            .stat { position: relative; min-height: 138px; display: flex; flex-direction: column; }
+            .stat .label { font-size: .92rem; font-weight: 600; padding-right: 2.6rem; }
+            .stat .value { margin-top: auto; font-size: 2.4rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; }
+            .stat .note { margin-top: .4rem; font-size: .75rem; color: var(--muted); }
+            .stat .go {
+                position: absolute; top: 1rem; right: 1rem;
+                display: grid; place-items: center;
+                width: 32px; height: 32px;
+                color: inherit;
+                border: 1px solid var(--line);
+                border-radius: 50%;
+            }
+            .stat .go svg { width: 14px; height: 14px; }
+            .stat.hero {
+                color: #fff;
+                border-color: transparent;
+                background:
+                    radial-gradient(110% 90% at 100% 0, rgba(108, 194, 93, .5), transparent 60%),
+                    linear-gradient(150deg, #2e8b3a, #14532d);
+            }
+            .stat.hero .note { color: #d6ecd0; }
+            .stat.hero .go { border-color: rgba(255, 255, 255, .5); background: #fff; color: var(--deep); }
+
+            .grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+
+            /* Reading history bars */
+            .bars { display: flex; align-items: flex-end; justify-content: space-between; gap: .5rem; height: 170px; }
+            .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .4rem; height: 100%; justify-content: flex-end; }
+            .bar {
+                width: 100%;
+                max-width: 52px;
+                height: 100%;
+                border-radius: 999px;
+                background: repeating-linear-gradient(-45deg, #c9d4c5 0 2px, #f1f5ef 2px 7px);
+                border: 1px solid #d5dfd1;
+            }
+            .bar.filled { background: var(--green); border-color: var(--green); }
+            .bar-col span { font-size: .72rem; color: var(--muted); }
+
+            /* Empty states and lists */
+            .empty { padding: 1.2rem .4rem; text-align: center; font-size: .85rem; color: var(--muted); }
+            .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .8rem; }
+            .list li { display: flex; align-items: center; gap: .7rem; font-size: .88rem; }
+            .list .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+            .list .dot.off { background: #c0392b; }
+            .list small { display: block; font-size: .74rem; color: var(--muted); }
+            .list .meta { margin-left: auto; text-align: right; font-weight: 600; }
+
+            /* Gauge */
+            .gauge { position: relative; max-width: 260px; margin: 0 auto; }
+            .gauge svg { display: block; width: 100%; }
+            .gauge .read { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; }
+            .gauge .read strong { display: block; font-size: 2.2rem; line-height: 1; letter-spacing: -.02em; }
+            .gauge .read small { font-size: .75rem; color: var(--muted); }
+
+            /* Sleep tracker (dark card) */
+            .tracker {
+                display: flex; flex-direction: column;
+                color: #fff;
+                border: 0;
+                background:
+                    radial-gradient(90% 70% at 100% 0, rgba(108, 194, 93, .35), transparent 60%),
+                    linear-gradient(160deg, #14532d, #0a2a17);
+            }
+            .tracker h2 { color: #fff; }
+            .tracker .clock { margin: auto 0; text-align: center; font-size: 2.2rem; font-weight: 500; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+            .tracker .clock small { display: block; margin-top: .2rem; font-size: .75rem; letter-spacing: 0; color: #cfe4cf; }
+            .tracker .controls { display: flex; justify-content: center; gap: .8rem; }
+            .round {
+                display: grid; place-items: center;
+                width: 46px; height: 46px;
+                color: var(--deep);
+                background: #fff;
+                border: 0; border-radius: 50%;
+                cursor: pointer;
+            }
+            .round svg { width: 18px; height: 18px; }
+            .round:disabled { cursor: not-allowed; opacity: .55; }
+
+            /* Log table */
+            .table-wrap { overflow-x: auto; }
+            table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+            th, td { padding: .7rem .6rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+            th { font-size: .74rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+            .tag { padding: .15rem .6rem; font-size: .72rem; font-weight: 600; border-radius: 999px; }
+            .tag.ok { color: #1c6b2a; background: #dff2dc; }
+            .tag.warn { color: #9a5b00; background: #fdebc8; }
+            .tag.bad { color: #a32a1d; background: #f9d8d3; }
+
+            /* ---------- Responsive ---------- */
+            @media (max-width: 1180px) {
+                .stats { grid-template-columns: repeat(2, 1fr); }
+                .grid { grid-template-columns: 1fr 1fr; }
+                .grid > .wide { grid-column: 1 / -1; }
+            }
+            @media (max-width: 860px) {
+                .app { grid-template-columns: 1fr; }
+                .grid { grid-template-columns: 1fr; }
+                .user div { display: none; }
+            }
+            @media (max-width: 520px) {
+                .stats { grid-template-columns: 1fr; }
+                .content { padding: 1rem; }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="app">
+
+            <!-- Sidebar (built by /jsStyles/sidebar.js) ------------------>
+            <aside id="sidebar" class="sidebar"></aside>
+            <script src="/jsStyles/sidebar.js"></script>
+
+            <!-- Main ------------------------------------------------>
+            <div class="main">
+
+                <header class="topbar">
+                    <label class="search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <input type="search" id="logSearch" placeholder="Search the reading log" aria-label="Search the reading log">
+                    </label>
+
+                    <div class="top-right">
+                        <a class="icon-btn" href="/private/notificationPage.html" aria-label="Notifications">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>
+                        </a>
+                        <div class="user">
+                            <span class="avatar" id="userInitial">U</span>
+                            <div>
+                                <strong id="userName">Operator</strong>
+                                <small>Flux Labs account</small>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <section class="content">
+                    <div class="page-head">
+                        <div>
+                            <h1>Dashboard</h1>
+                            <p>Monitor your devices and readings in one place.</p>
+                        </div>
+
+                        <!-- Mode switch: stays disabled until the device and its routes exist -->
+                        <div class="modes" role="group" aria-label="Device mode">
+                            <button type="button" data-mode="AUTO" disabled title="Available once the device is connected">Auto</button>
+                            <button type="button" data-mode="MAINTENANCE" disabled title="Available once the device is connected">Maintenance</button>
+                            <button type="button" data-mode="SLEEP" disabled title="Available once the device is connected">Sleep</button>
+                        </div>
+                    </div>
+
+                    <!-- Summary cards ------------------------------------------------>
+                    <div class="stats">
+                        <div class="card stat hero">
+                            <span class="label">Device status</span>
+                            <a class="go" href="/private/readings.html" aria-label="Open readings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+                            <span class="value" id="statStatus">Offline</span>
+                            <span class="note" id="statStatusNote">No device connected yet</span>
+                        </div>
+                        <div class="card stat">
+                            <span class="label">Physical sensors</span>
+                            <a class="go" href="/private/readings.html" aria-label="Open readings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+                            <span class="value" id="statSensors">2</span>
+                            <span class="note" id="statSensorsNote">DHT + PMS · 5 parameters</span>
+                        </div>
+                        <div class="card stat">
+                            <span class="label">Active outputs</span>
+                            <a class="go" href="/private/readings.html" aria-label="Open readings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+                            <span class="value" id="statOutputs">—</span>
+                            <span class="note" id="statOutputsNote">Fan status waiting for data</span>
+                        </div>
+                        <div class="card stat">
+                            <span class="label">Alerts</span>
+                            <a class="go" href="/private/notificationPage.html" aria-label="Open notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+                            <span class="value" id="statAlerts">—</span>
+                            <span class="note" id="statAlertsNote">Threshold checks</span>
+                        </div>
+                    </div>
+
+                    <!-- Middle row ------------------------------------------------>
+                    <div class="grid">
+                        <div class="card wide">
+                            <div class="card-head"><h2>Reading history</h2></div>
+                            <div class="bars" id="bars" aria-label="Average reading per day for the last 7 days"></div>
+                        </div>
+
+                        <div class="card">
+                            <h2>Recommendations</h2>
+                            <div id="recommendations">
+                                <p class="empty">No alerts yet. A suggestion appears here when a reading goes above or below its threshold.</p>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-head"><h2>Sensors</h2></div>
+                            <ul class="list" id="sensorList"></ul>
+                            <p class="empty" id="sensorEmpty">No sensors reporting yet.</p>
+                        </div>
+                    </div>
+
+                    <!-- Lower row ------------------------------------------------>
+                    <div class="grid">
+                        <div class="card wide">
+                            <div class="card-head"><h2>Output devices</h2></div>
+                            <ul class="list" id="outputList"></ul>
+                            <p class="empty" id="outputEmpty">No output devices reporting yet.</p>
+                        </div>
+
+                        <div class="card">
+                            <h2>Sensors in range</h2>
+                            <div class="gauge">
+                                <svg viewBox="0 0 240 130" aria-hidden="true">
+                                    <path d="M20 120 A100 100 0 0 1 220 120" pathLength="100" fill="none" stroke="#e3eadf" stroke-width="26" stroke-linecap="round"/>
+                                    <path id="gaugeArc" d="M20 120 A100 100 0 0 1 220 120" pathLength="100" fill="none" stroke="#2e8b3a" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 100"/>
+                                </svg>
+                                <div class="read"><strong id="gaugeValue">&mdash;</strong><small>within threshold</small></div>
+                            </div>
+                        </div>
+
+                        <div class="card tracker">
+                            <h2>Sleep status</h2>
+                            <div class="clock">
+                                <span id="trackerMode">Unknown</span>
+                                <small id="trackerSince">No mode change recorded</small>
+                            </div>
+                            <div 
+                            class="controls">
+                                <button class="round" type="button" id="btnSleep" disabled aria-label="Sleep command" title="Available once the device is connected">
+                                    <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                                </button>
+                                <button class="round" type="button" id="btnWake" disabled aria-label="Wake command" title="Available once the device is connected">
+                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Log table ------------------------------------------------>
+                    <div class="card">
+                        <div class="card-head"><h2>Reading log</h2></div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr><th>Date and time</th><th>Sensor</th><th>Value</th><th>Status</th></tr>
+                                </thead>
+                                <tbody id="logBody">
+                                    <tr class="placeholder"><td colspan="4" class="empty">No readings have been logged yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </section>
+            </div>
+        </div>
+
+        <script>
+            // Flux Labs dashboard: physical sensors are DHT and PMS.
+            // Parameters: temperature, humidity, PM1.0, PM2.5, PM10. Fan is an output, not a sensor.
+            const POLL_MS = 5000;
+            const THRESHOLDS = {
+                temperature: {min: 18, max: 30, unit: '°C'},
+                humidity: {min: 30, max: 70, unit: '%'},
+                pm1: {max: 25, unit: 'µg/m³'},
+                pm25: {max: 35, unit: 'µg/m³'},
+                pm10: {max: 50, unit: 'µg/m³'}
+            };
+            const PARAMS = ['temperature','humidity','pm1','pm25','pm10'];
+            const LABELS = {temperature:'Temperature',humidity:'Humidity',pm1:'PM1.0',pm25:'PM2.5',pm10:'PM10'};
+            const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+            let devices = [], readings = [], latest = {}, fanReading = null;
+            const modeLabels = {AUTO:'Auto',MAINTENANCE:'Maintenance',SLEEP:'Sleep'};
+            function setText(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
+            function num(v){if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isFinite(n)?n:null;}
+            function online(d){return d && (d.online===true || Number(d.online)===1 || String(d.status||'').toLowerCase()==='online');}
+            function parseDate(t){if(!t)return null;let s=String(t).trim().replace(' ','T');if(!/[zZ]|[+-]\d{2}:?\d{2}$/.test(s))s+='Z';const d=new Date(s);return isNaN(d.getTime())?null:d;}
+            function localTime(t){const d=parseDate(t);return d?d.toLocaleString():(t||'Unknown time');}
+            function keyForSensor(name){const raw=String(name||'').toLowerCase();if(raw.includes('pm1.0')||raw.includes('pm1_0')||raw==='pm1')return 'pm1';const s=raw.replace(/[\s_()-]/g,'');if(s.includes('temperature')||s==='temp'||s==='tempc'||s==='temperaturec')return 'temperature';if(s.includes('humidity')||s==='rh')return 'humidity';if(s.includes('pm2.5')||s.includes('pm25'))return 'pm25';if(s.includes('pm10'))return 'pm10';if(s.includes('fan'))return 'fan';return null;}
+            function normalizedReadings(){return readings.map(r=>({...r,_key:keyForSensor(r.sensor),_value:num(r.value),_date:parseDate(r.time)})).filter(r=>r._key);}
+            function buildLatest(){latest={};fanReading=null;normalizedReadings().forEach(r=>{if(r._key==='fan'){if(!fanReading)fanReading=r;return;}if(!latest[r._key])latest[r._key]=r;});}
+            function statusFor(key,r){if(!r||r._value===null)return 'unknown';const t=THRESHOLDS[key];if(!t)return 'unknown';if((t.min!==undefined&&r._value<t.min)||(t.max!==undefined&&r._value>t.max))return 'bad';return 'ok';}
+            function statusText(s){return s==='bad'?'Outside dashboard range':s==='ok'?'Within dashboard range':'No data';}
+            function renderBars(){const box=document.getElementById('bars');box.textContent='';const now=new Date();now.setHours(0,0,0,0);const days=[];for(let i=6;i>=0;i--){const d=new Date(now);d.setDate(now.getDate()-i);days.push({date:d,label:DAYS[d.getDay()],count:0});}
+                normalizedReadings().filter(r=>r._key!=='fan').forEach(r=>{if(!r._date)return;const local=new Date(r._date.getTime());local.setHours(0,0,0,0);const target=days.find(x=>x.date.getTime()===local.getTime());if(target)target.count++;});
+                const max=Math.max(1,...days.map(x=>x.count));days.forEach(d=>{const col=document.createElement('div');col.className='bar-col';const bar=document.createElement('div');bar.className='bar';bar.style.height=d.count?Math.max(5,d.count/max*100)+'%':'4%';if(d.count)bar.classList.add('filled');bar.title=d.count+' sensor parameter reading(s)';const label=document.createElement('span');label.textContent=d.label;col.append(bar,label);box.appendChild(col);});}
+            function gauge(p){const arc=document.getElementById('gaugeArc');if(p===null){arc.setAttribute('stroke-dasharray','0 100');setText('gaugeValue','—');return;}p=Math.max(0,Math.min(100,p));arc.setAttribute('stroke-dasharray',p+' 100');setText('gaugeValue',p+'%');}
+            function renderList(listId,emptyId,items){const list=document.getElementById(listId);list.textContent='';document.getElementById(emptyId).style.display=items.length?'none':'block';items.forEach(item=>{const li=document.createElement('li'),dot=document.createElement('span');dot.className='dot'+(item.ok===false?' off':'');const info=document.createElement('div');info.textContent=item.name;const small=document.createElement('small');small.textContent=item.detail||'';info.appendChild(small);const meta=document.createElement('span');meta.className='meta';meta.textContent=item.value||'';li.append(dot,info,meta);list.appendChild(li);});}
+            function renderSensorsAndAlerts(){const items=PARAMS.filter(k=>latest[k]).map(k=>{const r=latest[k],st=statusFor(k,r);return{name:LABELS[k],detail:statusText(st)+' · '+localTime(r.time),value:String(r.value)+(r.unit?' '+r.unit:''),ok:st!=='bad'};});renderList('sensorList','sensorEmpty',items);setText('statSensors','2');setText('statSensorsNote',(items.length?'5 parameters · '+items.length+' currently reporting':'DHT + PMS · waiting for readings'));
+                const known=PARAMS.filter(k=>latest[k]&&statusFor(k,latest[k])!=='unknown');const passing=known.filter(k=>statusFor(k,latest[k])==='ok').length;gauge(known.length?Math.round(passing/known.length*100):null);
+                const alerts=known.filter(k=>statusFor(k,latest[k])==='bad');setText('statAlerts',alerts.length);setText('statAlertsNote',alerts.length?'Parameter(s) outside dashboard ranges':'No parameter outside dashboard ranges');
+                const rec=document.getElementById('recommendations');rec.textContent='';if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent='Waiting for DHT and PMS readings.';rec.appendChild(p);return;}
+                const messages=[];if(alerts.includes('pm25'))messages.push('PM2.5 is above the dashboard limit. Check nearby dust/smoke sources and ventilation conditions.');if(alerts.includes('pm10'))messages.push('PM10 is above the dashboard limit. Check for dust or other particle sources.');if(alerts.includes('pm1'))messages.push('PM1.0 is above the configured dashboard limit. Check possible fine-particle sources.');if(alerts.includes('temperature'))messages.push('Temperature is outside the dashboard comfort range. Check the room conditions.');if(alerts.includes('humidity'))messages.push('Humidity is outside the dashboard range. Check moisture or dryness conditions.');if(!messages.length)messages.push('All currently available readings are within the dashboard-configured ranges.');messages.forEach(m=>{const p=document.createElement('p');p.style.cssText='padding:.55rem 0;font-size:.85rem';p.textContent=m;rec.appendChild(p);});}
+            function renderFan(){if(!fanReading){setText('statOutputs','—');setText('statOutputsNote','Fan reading not available');renderList('outputList','outputEmpty',[]);return;}const pct=num(fanReading.value)||0;const active=pct>0;setText('statOutputs',active?'1':'0');setText('statOutputsNote',active?'Fan running · '+pct+'%':'Fan off · 0%');renderList('outputList','outputEmpty',[{name:'Fan',detail:'Device output',value:pct+'%',ok:active}]);}
+            function renderDevices(){const onlineDevices=devices.filter(online);setText('statStatus',onlineDevices.length?'Online':'Offline');setText('statStatusNote',onlineDevices.length+' of '+devices.length+' device(s) online');const primary=onlineDevices[0]||devices[0];setText('trackerMode',primary?(modeLabels[String(primary.mode||'').toUpperCase()]||primary.mode||'Unknown'):'Unknown');setText('trackerSince',primary?'Device '+(primary.device_id||'')+' · '+(online(primary)?'Online':'Offline'):'No device connected');document.querySelectorAll('.modes button').forEach(b=>{b.disabled=!onlineDevices.length;b.classList.toggle('active',Boolean(primary&&String(primary.mode||'').toUpperCase()===b.dataset.mode));});document.getElementById('btnSleep').disabled=!onlineDevices.length;document.getElementById('btnWake').disabled=!onlineDevices.length;}
+            function renderLog(){const body=document.getElementById('logBody');body.textContent='';if(!readings.length){body.innerHTML='<tr class="placeholder"><td colspan="4" class="empty">No readings have been logged yet.</td></tr>';return;}readings.forEach(r=>{const tr=document.createElement('tr');const k=keyForSensor(r.sensor),st=k&&k!=='fan'?statusFor(k,{_value:num(r.value)}):'unknown';[localTime(r.time),r.sensor||'Unknown sensor',(r.value??'—')+(r.unit?' '+r.unit:'')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});const td=document.createElement('td'),tag=document.createElement('span');tag.className='tag '+(st==='unknown'?'warn':st);tag.textContent=st==='unknown'?(k==='fan'?'Output':'Unclassified'):statusText(st);td.appendChild(tag);tr.appendChild(td);body.appendChild(tr);});filterLog();}
+            function filterLog(){const term=(document.getElementById('logSearch').value||'').toLowerCase();document.querySelectorAll('#logBody tr:not(.placeholder)').forEach(row=>row.style.display=row.textContent.toLowerCase().includes(term)?'':'none');}
+            document.getElementById('logSearch').addEventListener('input',filterLog);
+            async function changeMode(mode){const d=devices.find(online);if(!d)return;try{const res=await fetch('/api/devices/mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_id:String(d.device_id),mode})});if(!res.ok)throw new Error('HTTP '+res.status);setText('trackerSince',modeLabels[mode]+' command sent');await loadData();}catch(e){setText('trackerSince','Mode command failed: '+e.message);}}
+            document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>changeMode(b.dataset.mode)));document.getElementById('btnSleep').addEventListener('click',()=>changeMode('SLEEP'));document.getElementById('btnWake').addEventListener('click',()=>changeMode('AUTO'));
+            async function loadData(){try{const [dr,rr]=await Promise.all([fetch('/api/devices',{cache:'no-store'}),fetch('/api/readings',{cache:'no-store'})]);if(!dr.ok)throw new Error('Devices API HTTP '+dr.status);if(!rr.ok)throw new Error('Readings API HTTP '+rr.status);const dj=await dr.json(),rj=await rr.json();devices=Array.isArray(dj)?dj:(dj.devices||[]);readings=Array.isArray(rj)?rj:(rj.readings||[]);buildLatest();renderDevices();renderSensorsAndAlerts();renderFan();renderBars();renderLog();}catch(err){setText('statStatus','Unavailable');setText('statStatusNote','API error: '+err.message);setText('trackerMode','Unavailable');setText('trackerSince','Check backend connection');}}
+            window.addEventListener('DOMContentLoaded',()=>{gauge(null);renderList('sensorList','sensorEmpty',[]);renderList('outputList','outputEmpty',[]);loadData();setInterval(loadData,POLL_MS);});
+        </script>
+    </body>
+</html>

@@ -58,6 +58,19 @@
 
             .empty { padding: 2rem .4rem; text-align: center; font-size: .88rem; color: var(--muted); }
 
+            /* Chat box */
+            .chat-card { margin-top: 1rem; padding: 1.2rem; }
+            .chat-card h2 { font-size: 1.1rem; }
+            .chat-card > p { margin: .2rem 0 .9rem; font-size: .84rem; color: var(--muted); }
+
+            .pg-msgs { display: flex; flex-direction: column; gap: .5rem; max-height: 300px; overflow-y: auto; margin-bottom: .8rem; }
+            .pg-msg { max-width: 85%; padding: .55rem .8rem; border-radius: 14px; font-size: .86rem; white-space: pre-wrap; }
+            .pg-msg.bot { align-self: flex-start; background: var(--soft); border: 1px solid var(--line); }
+            .pg-msg.me { align-self: flex-end; color: #fff; background: var(--green); }
+            .pg-form { display: flex; gap: .5rem; }
+            .pg-form input { flex: 1; padding: .65rem .9rem; font: inherit; font-size: .88rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
+            .pg-form button { padding: .55rem 1.2rem; font-weight: 600; color: #fff; background: var(--deep); border: 0; border-radius: 999px; cursor: pointer; }
+
             @media (max-width: 860px) {
                 .app { grid-template-columns: 1fr; }
                 .user div { display: none; }
@@ -69,7 +82,7 @@
         <div class="app">
 
             <aside id="sidebar" class="sidebar"></aside>
-            <script src="/jsStyles/sidebar.js"></script>
+            <script src="/jsStyles/sidebar.js?v=9"></script>
 
             <div class="main">
 
@@ -102,6 +115,16 @@
                     <div class="card">
                         <ul class="notes" id="notes"></ul>
                         <p class="empty" id="notesEmpty">No notifications yet. An alert appears here when a reading crosses its threshold.</p>
+                    </div>
+
+                    <div class="card chat-card">
+                        <h2>Flux Assistant</h2>
+                        <p>Ask about readings, alerts, or device status.</p>
+                        <div id="pgMsgs" class="pg-msgs"></div>
+                        <form id="pgForm" class="pg-form">
+                            <input id="pgInput" type="text" maxlength="200" placeholder='Try "all readings" or "any alerts?"' aria-label="Message">
+                            <button type="submit">Send</button>
+                        </form>
                     </div>
                 </section>
             </div>
@@ -164,6 +187,36 @@
             window.addEventListener('DOMContentLoaded', function () {
                 renderNotifications([]);
             });
+
+            // Chat text box
+            (function () {
+                var msgs = document.getElementById('pgMsgs');
+                function add(t, who) {
+                    var el = document.createElement('div');
+                    el.className = 'pg-msg ' + who;
+                    el.textContent = t;
+                    msgs.appendChild(el);
+                    msgs.scrollTop = msgs.scrollHeight;
+                    return el;
+                }
+                add('Hi! Ask about your readings, alerts or device, or type "help".', 'bot');
+
+                document.getElementById('pgForm').addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    var input = document.getElementById('pgInput');
+                    var q = input.value.trim();
+                    if (!q) return;
+                    input.value = '';
+                    add(q, 'me');
+                    var wait = add('...', 'bot');
+                    try {
+                        if (!window.fluxReply) throw new Error('Chatbot is still loading, try again.');
+                        wait.textContent = await window.fluxReply(q);
+                    } catch (err) {
+                        wait.textContent = 'Sorry: ' + err.message;
+                    }
+                });
+            })();
         </script>
     </body>
 </html>

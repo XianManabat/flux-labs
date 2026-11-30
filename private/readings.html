@@ -1,603 +1,1678 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Flux Labs - Readings</title>
-        <link rel="stylesheet" href="/css/sidebar.css">
-        <style>
-            :root {
-                --ink: #10230f;
-                --muted: #6b7a68;
-                --green: #2e8b3a;
-                --deep: #14532d;
-                --line: #e3eadf;
-                --soft: #f3f7f1;
-                --page: #e9eee7;
-                --card: #ffffff;
-                --font: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flux Labs - Readings</title>
+    <link rel="stylesheet" href="/css/sidebar.css">
+
+    <style>
+        :root {
+            --ink: #10230f;
+            --muted: #6b7a68;
+            --green: #2e8b3a;
+            --deep: #14532d;
+            --line: #e3eadf;
+            --soft: #f3f7f1;
+            --page: #e9eee7;
+            --card: #ffffff;
+            --font: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: var(--font);
+            color: var(--ink);
+            background: var(--page);
+            line-height: 1.45;
+        }
+
+        a { color: inherit; text-decoration: none; }
+        h1, h2, p { margin: 0; }
+
+        :focus-visible {
+            outline: 2px solid var(--green);
+            outline-offset: 2px;
+        }
+
+        .app {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 1rem;
+            padding: 1rem;
+            min-height: 100vh;
+        }
+
+        .main {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: .8rem 1rem;
+            background: var(--card);
+            border-radius: 24px;
+        }
+
+        .search {
+            flex: 1;
+            position: relative;
+            max-width: 440px;
+        }
+
+        .search svg {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            color: var(--muted);
+        }
+
+        .search input {
+            width: 100%;
+            padding: .7rem 1rem .7rem 2.6rem;
+            font: inherit;
+            font-size: .9rem;
+            color: var(--ink);
+            background: var(--soft);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+        }
+
+        .search input:focus {
+            outline: none;
+            border-color: var(--green);
+            background: #fff;
+        }
+
+        .top-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+        }
+
+        .icon-btn {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            color: var(--ink);
+            background: var(--soft);
+            border: 1px solid var(--line);
+            border-radius: 50%;
+        }
+
+        .icon-btn:hover { background: #e4eee0; }
+
+        .icon-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .user {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+        }
+
+        .avatar {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            color: #fff;
+            font-weight: 700;
+            background: linear-gradient(135deg, #2e8b3a, #14532d);
+            border-radius: 50%;
+        }
+
+        .user strong {
+            display: block;
+            font-size: .88rem;
+            line-height: 1.2;
+        }
+
+        .user small {
+            font-size: .75rem;
+            color: var(--muted);
+        }
+
+        .content {
+            padding: 1.6rem;
+            background: var(--card);
+            border-radius: 24px;
+        }
+
+        .page-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.4rem;
+        }
+
+        .page-head h1 {
+            font-size: 2rem;
+            letter-spacing: -.02em;
+        }
+
+        .page-head p {
+            margin-top: .2rem;
+            font-size: .88rem;
+            color: var(--muted);
+        }
+
+        .card {
+            padding: 1.2rem;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            margin-bottom: 1rem;
+        }
+
+        .card h2 {
+            font-size: 1.02rem;
+            font-weight: 600;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .8rem;
+            flex-wrap: wrap;
+            margin-bottom: .9rem;
+        }
+
+        .head-actions {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            flex-wrap: wrap;
+        }
+
+        .select {
+            padding: .5rem .9rem;
+            font: inherit;
+            font-size: .82rem;
+            color: var(--ink);
+            background: var(--soft);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+        }
+
+        .manual-ip-form {
+            display: flex;
+            gap: .6rem;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: .9rem;
+            padding-top: .9rem;
+            border-top: 1px solid var(--line);
+        }
+
+        .manual-ip-input {
+            padding: .52rem .85rem;
+            font: inherit;
+            font-size: .84rem;
+            color: var(--ink);
+            background: var(--soft);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            min-width: 190px;
+        }
+
+        .manual-ip-input:focus {
+            outline: none;
+            border-color: var(--green);
+            background: #fff;
+        }
+
+        .manual-ip-status {
+            margin-top: .5rem;
+            font-size: .82rem;
+            color: var(--muted);
+        }
+
+        .device-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .8rem;
+            padding: .7rem .9rem;
+            margin-bottom: .6rem;
+            background: var(--soft);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            font-size: .86rem;
+        }
+
+        .device-row small { color: var(--muted); }
+
+        .btn {
+            padding: .45rem 1rem;
+            font: inherit;
+            font-size: .82rem;
+            font-weight: 600;
+            color: #fff;
+            background: var(--green);
+            border: 0;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .btn:hover { background: var(--deep); }
+
+        .btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .btn.print-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .5rem 1rem;
+        }
+
+        .btn.print-btn svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            margin-right: .4rem;
+            border-radius: 50%;
+            background: #b5bfb2;
+        }
+
+        .dot.on { background: var(--green); }
+
+        .mode-btns {
+            display: flex;
+            gap: .7rem;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            flex: 1;
+            min-width: 130px;
+            padding: .8rem 1rem;
+            font: inherit;
+            font-size: .9rem;
+            font-weight: 600;
+            color: var(--deep);
+            background: var(--soft);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            cursor: pointer;
+        }
+
+        .mode-btn:hover:not(:disabled) {
+            background: #e4eee0;
+        }
+
+        .mode-btn.active {
+            color: #fff;
+            background: var(--green);
+            border-color: var(--green);
+        }
+
+        .mode-btn:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .mode-msg {
+            margin-top: .7rem;
+            font-size: .82rem;
+            color: var(--muted);
+        }
+
+        .mode-history {
+            margin-top: 1rem;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--soft);
+        }
+
+        .mode-history-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: .6rem .9rem;
+            border-bottom: 1px solid var(--line);
+            font-size: .82rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .mode-history-head button {
+            padding: .25rem .7rem;
+            font: inherit;
+            font-size: .74rem;
+            color: var(--muted);
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .mode-history-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .mode-history-list li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .8rem;
+            padding: .55rem .9rem;
+            border-bottom: 1px solid var(--line);
+            font-size: .82rem;
+        }
+
+        .mode-history-list li:last-child { border-bottom: 0; }
+
+        .mode-history-list small { color: var(--muted); }
+
+        .mode-history-empty {
+            padding: .9rem;
+            text-align: center;
+            font-size: .82rem;
+            color: var(--muted);
+        }
+
+        .readings {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 1rem;
+        }
+
+        .reading {
+            padding: 1rem;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: var(--soft);
+        }
+
+        .reading .name {
+            font-size: .82rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .reading .val {
+            margin: .3rem 0;
+            font-size: 1.9rem;
+            font-weight: 600;
+            letter-spacing: -.02em;
+        }
+
+        .reading small {
+            font-size: .74rem;
+            color: var(--muted);
+        }
+
+        .empty {
+            padding: 1.2rem .4rem;
+            text-align: center;
+            font-size: .85rem;
+            color: var(--muted);
+        }
+
+        /* CHART */
+
+        .chart-box {
+            position: relative;
+            height: 300px;
+        }
+
+        .chart-note {
+            margin-top: .6rem;
+            font-size: .76rem;
+            color: var(--muted);
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .86rem;
+        }
+
+        th, td {
+            padding: .7rem .6rem;
+            text-align: left;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap;
+        }
+
+        th {
+            font-size: .74rem;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .tag {
+            padding: .15rem .6rem;
+            font-size: .72rem;
+            font-weight: 600;
+            border-radius: 999px;
+        }
+
+        .tag.ok {
+            color: #1c6b2a;
+            background: #dff2dc;
+        }
+
+        .tag.warn {
+            color: #9a5b00;
+            background: #fdebc8;
+        }
+
+        .tag.bad {
+            color: #a32a1d;
+            background: #f9d8d3;
+        }
+
+        /* PRINT HEADER (hidden on screen) */
+
+        .print-header {
+            display: none;
+        }
+
+        @media (max-width: 860px) {
+            .app { grid-template-columns: 1fr; }
+            .user div { display: none; }
+        }
+
+        @media (max-width: 520px) {
+            .content { padding: 1rem; }
+            .chart-box { height: 240px; }
+        }
+
+        /* =====================================================
+           PRINT / SAVE AS PDF
+           Only the reading log is printed.
+           ===================================================== */
+
+        @media print {
+            @page {
+                margin: 14mm;
             }
 
-            * { box-sizing: border-box; }
-            body { margin: 0; min-height: 100vh; font-family: var(--font); color: var(--ink); background: var(--page); line-height: 1.45; }
-            a { color: inherit; text-decoration: none; }
-            h1, h2, p { margin: 0; }
-            :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-
-            .app { display: grid; grid-template-columns: 240px 1fr; gap: 1rem; padding: 1rem; min-height: 100vh; }
-            .main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
-
-            .topbar { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem; background: var(--card); border-radius: 24px; }
-            .search { flex: 1; position: relative; max-width: 440px; }
-            .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); }
-            .search input { width: 100%; padding: .7rem 1rem .7rem 2.6rem; font: inherit; font-size: .9rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
-            .search input:focus { outline: none; border-color: var(--green); background: #fff; }
-            .top-right { margin-left: auto; display: flex; align-items: center; gap: .8rem; }
-            .icon-btn { display: grid; place-items: center; width: 42px; height: 42px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 50%; }
-            .icon-btn:hover { background: #e4eee0; }
-            .icon-btn svg { width: 18px; height: 18px; }
-            .user { display: flex; align-items: center; gap: .6rem; }
-            .avatar { display: grid; place-items: center; width: 42px; height: 42px; color: #fff; font-weight: 700; background: linear-gradient(135deg, #2e8b3a, #14532d); border-radius: 50%; }
-            .user strong { display: block; font-size: .88rem; line-height: 1.2; }
-            .user small { font-size: .75rem; color: var(--muted); }
-
-            .content { padding: 1.6rem; background: var(--card); border-radius: 24px; }
-            .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
-            .page-head h1 { font-size: 2rem; letter-spacing: -.02em; }
-            .page-head p { margin-top: .2rem; font-size: .88rem; color: var(--muted); }
-
-            .card { padding: 1.2rem; background: var(--card); border: 1px solid var(--line); border-radius: 20px; margin-bottom: 1rem; }
-            .card h2 { font-size: 1.02rem; font-weight: 600; }
-            .card-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: .9rem; }
-            .select { padding: .5rem .9rem; font: inherit; font-size: .82rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
-
-            /* Manual IP form inside "Devices on your network" */
-            .manual-ip-form { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--line); }
-            .manual-ip-input { padding: .52rem .85rem; font: inherit; font-size: .84rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; min-width: 190px; }
-            .manual-ip-input:focus { outline: none; border-color: var(--green); background: #fff; }
-            .manual-ip-status { margin-top: .5rem; font-size: .82rem; color: var(--muted); }
-
-            /* Device rows (nearby + my devices) */
-            .device-row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .7rem .9rem; margin-bottom: .6rem; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; font-size: .86rem; }
-            .device-row small { color: var(--muted); }
-            .btn { padding: .45rem 1rem; font: inherit; font-size: .82rem; font-weight: 600; color: #fff; background: var(--green); border: 0; border-radius: 999px; cursor: pointer; }
-            .btn:hover { background: var(--deep); }
-            .dot { display: inline-block; width: 9px; height: 9px; margin-right: .4rem; border-radius: 50%; background: #b5bfb2; }
-            .dot.on { background: var(--green); }
-
-            /* NEW: mode buttons */
-            .mode-btns { display: flex; gap: .7rem; flex-wrap: wrap; }
-            .mode-btn { flex: 1; min-width: 130px; padding: .8rem 1rem; font: inherit; font-size: .9rem; font-weight: 600; color: var(--deep); background: var(--soft); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
-            .mode-btn:hover:not(:disabled) { background: #e4eee0; }
-            .mode-btn.active { color: #fff; background: var(--green); border-color: var(--green); }
-            .mode-btn:disabled { opacity: .5; cursor: not-allowed; }
-            .mode-msg { margin-top: .7rem; font-size: .82rem; color: var(--muted); }
-
-            /* Mode press history box */
-            .mode-history { margin-top: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
-            .mode-history-head { display: flex; align-items: center; justify-content: space-between; padding: .6rem .9rem; border-bottom: 1px solid var(--line); font-size: .82rem; font-weight: 600; color: var(--muted); }
-            .mode-history-head button { padding: .25rem .7rem; font: inherit; font-size: .74rem; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
-            .mode-history-list { max-height: 200px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
-            .mode-history-list li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .55rem .9rem; border-bottom: 1px solid var(--line); font-size: .82rem; }
-            .mode-history-list li:last-child { border-bottom: 0; }
-            .mode-history-list small { color: var(--muted); }
-            .mode-history-empty { padding: .9rem; text-align: center; font-size: .82rem; color: var(--muted); }
-
-            /* Latest reading per sensor */
-            .readings { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
-            .reading { padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--soft); }
-            .reading .name { font-size: .82rem; font-weight: 600; color: var(--muted); }
-            .reading .val { margin: .3rem 0; font-size: 1.9rem; font-weight: 600; letter-spacing: -.02em; }
-            .reading small { font-size: .74rem; color: var(--muted); }
-
-            .empty { padding: 1.2rem .4rem; text-align: center; font-size: .85rem; color: var(--muted); }
-
-            /* Log table */
-            .table-wrap { overflow-x: auto; }
-            table { width: 100%; border-collapse: collapse; font-size: .86rem; }
-            th, td { padding: .7rem .6rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-            th { font-size: .74rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-            .tag { padding: .15rem .6rem; font-size: .72rem; font-weight: 600; border-radius: 999px; }
-            .tag.ok { color: #1c6b2a; background: #dff2dc; }
-            .tag.warn { color: #9a5b00; background: #fdebc8; }
-            .tag.bad { color: #a32a1d; background: #f9d8d3; }
-
-            @media (max-width: 860px) {
-                .app { grid-template-columns: 1fr; }
-                .user div { display: none; }
+            * {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
-            @media (max-width: 520px) { .content { padding: 1rem; } }
-        </style>
-    </head>
-    <body>
-        <div class="app">
 
-            <aside id="sidebar" class="sidebar"></aside>
-            <script src="/jsStyles/sidebar.js"></script>
+            body {
+                background: #fff;
+                min-height: 0;
+            }
 
-            <div class="main">
+            #sidebar,
+            .topbar,
+            .page-head,
+            .card:not(#logCard),
+            .no-print {
+                display: none !important;
+            }
 
-                <header class="topbar">
-                    <label class="search">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                        <input type="search" id="logSearch" placeholder="Search the reading log" aria-label="Search the reading log">
-                    </label>
+            .app {
+                display: block;
+                padding: 0;
+                min-height: 0;
+            }
 
-                    <div class="top-right">
-                        <a class="icon-btn" href="/notificationPage.html" aria-label="Notifications">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>
-                        </a>
-                        <div class="user">
-                            <span class="avatar">U</span>
-                            <div>
-                                <strong>Operator</strong>
-                                <small>Flux Labs account</small>
-                            </div>
-                        </div>
+            .main {
+                display: block;
+            }
+
+            .content {
+                padding: 0;
+                border-radius: 0;
+            }
+
+            #logCard {
+                padding: 0;
+                margin: 0;
+                border: 0;
+                border-radius: 0;
+            }
+
+            .print-header {
+                display: block;
+                margin-bottom: 1rem;
+                padding-bottom: .6rem;
+                border-bottom: 2px solid var(--deep);
+            }
+
+            .print-header h1 {
+                font-size: 1.5rem;
+                color: var(--deep);
+            }
+
+            .print-header p {
+                margin-top: .15rem;
+                font-size: .82rem;
+                color: var(--muted);
+            }
+
+            .table-wrap {
+                overflow: visible;
+            }
+
+            table {
+                font-size: .8rem;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tr {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="app">
+
+    <aside id="sidebar" class="sidebar"></aside>
+    <script src="/jsStyles/sidebar.js?v=5"></script>
+
+    <div class="main">
+
+        <header class="topbar">
+            <label class="search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round">
+                    <circle cx="11" cy="11" r="7"/>
+                    <path d="m20 20-3.5-3.5"/>
+                </svg>
+                <input type="search" id="logSearch"
+                    placeholder="Search the reading log"
+                    aria-label="Search the reading log">
+            </label>
+
+            <div class="top-right">
+                <a class="icon-btn" href="/private/notificationPage.html"
+                    aria-label="Notifications">
+                    <svg viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>
+                    </svg>
+                </a>
+
+                <div class="user">
+                    <span class="avatar">U</span>
+                    <div>
+                        <strong>Operator</strong>
+                        <small>Flux Labs account</small>
                     </div>
-                </header>
-
-                <section class="content">
-                    <div class="page-head">
-                        <div>
-                            <h1>Readings</h1>
-                            <p>Overall readings from your device.</p>
-                        </div>
-                    </div>
-
-                    <!-- Unclaimed devices found on the user's network + manual IP join -->
-                    <div class="card">
-                        <div class="card-head"><h2>Devices on your network</h2></div>
-                        <div id="nearby"></div>
-                        <p class="empty" id="nearbyEmpty">No new devices found.</p>
-
-                        <form class="manual-ip-form" id="manualIpForm">
-                            <input
-                                type="text"
-                                class="manual-ip-input"
-                                id="manualDeviceIp"
-                                placeholder="Device IP address"
-                                aria-label="Device IP address"
-                                required
-                            >
-                            <input
-                                type="text"
-                                class="manual-ip-input"
-                                id="manualDeviceId"
-                                placeholder="Device ID (optional)"
-                                aria-label="Device ID (optional)"
-                            >
-                            <button type="submit" class="btn" id="manualAddBtn">Add device by IP</button>
-                        </form>
-                        <p class="manual-ip-status" id="manualIpStatus" aria-live="polite"></p>
-                    </div>
-
-                    <!-- Devices the user already owns, with online status -->
-                    <div class="card">
-                        <div class="card-head"><h2>My devices</h2></div>
-                        <div id="myDevices"></div>
-                        <p class="empty" id="myDevicesEmpty">You have not added a device yet.</p>
-                    </div>
-
-                    <!-- NEW: device mode control -->
-                    <div class="card">
-                        <div class="card-head">
-                            <h2>Device mode</h2>
-                            <select class="select" id="modeDevice" aria-label="Select device"></select>
-                        </div>
-                        <div class="mode-btns">
-                            <button class="mode-btn" data-mode="AUTO">Auto mode</button>
-                            <button class="mode-btn" data-mode="MAINTENANCE">Maintenance mode</button>
-                            <button class="mode-btn" data-mode="SLEEP">Sleep mode</button>
-                        </div>
-                        <p class="mode-msg" id="modeMsg">Add a device to control its mode.</p>
-
-                        <div class="mode-history">
-                            <div class="mode-history-head">
-                                <span>Modes pressed</span>
-                                <button type="button" id="clearHistory">Clear</button>
-                            </div>
-                            <ul class="mode-history-list" id="modeHistory"></ul>
-                            <p class="mode-history-empty" id="modeHistoryEmpty">No mode buttons pressed yet.</p>
-                        </div>
-                    </div>
-
-                    <!-- Latest reading per sensor -->
-                    <div class="card">
-                        <div class="card-head"><h2>Latest readings</h2></div>
-                        <div class="readings" id="latest"></div>
-                        <p class="empty" id="latestEmpty">No sensors reporting yet.</p>
-                    </div>
-
-                    <!-- Full log -->
-                    <div class="card">
-                        <div class="card-head">
-                            <h2>Reading log</h2>
-                            <select class="select" id="sensorFilter" aria-label="Filter by sensor">
-                                <option value="">All sensors</option>
-                            </select>
-                        </div>
-                        <div class="table-wrap">
-                            <table>
-                                <thead>
-                                    <tr><th>Date and time</th><th>Sensor</th><th>Value</th><th>Status</th></tr>
-                                </thead>
-                                <tbody id="logBody">
-                                    <tr class="placeholder"><td colspan="4" class="empty">No readings have been logged yet.</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
+                </div>
             </div>
-        </div>
+        </header>
 
-        <script>
-            // Real data only. Empty states show until a device reports in.
+        <section class="content">
 
-            // SQLite stores UTC like "2026-11-22 08:50:00". This converts it to local time.
-            function toLocal(t) {
-                return new Date(t.replace(' ', 'T') + 'Z').toLocaleString();
+            <div class="page-head">
+                <div>
+                    <h1>Readings</h1>
+                    <p>Overall readings from your device.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>Devices on your network</h2>
+                </div>
+
+                <div id="nearby"></div>
+                <p class="empty" id="nearbyEmpty">No new devices found.</p>
+
+                <form class="manual-ip-form" id="manualIpForm">
+                    <input type="text" class="manual-ip-input"
+                        id="manualDeviceIp" placeholder="Device IP address"
+                        aria-label="Device IP address" required>
+
+                    <input type="text" class="manual-ip-input"
+                        id="manualDeviceId" placeholder="Device ID (optional)"
+                        aria-label="Device ID (optional)">
+
+                    <button type="submit" class="btn" id="manualAddBtn">
+                        Add device by IP
+                    </button>
+                </form>
+
+                <p class="manual-ip-status" id="manualIpStatus"
+                    aria-live="polite"></p>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>My devices</h2>
+                </div>
+
+                <div id="myDevices"></div>
+                <p class="empty" id="myDevicesEmpty">
+                    You have not added a device yet.
+                </p>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>Device mode</h2>
+                    <select class="select" id="modeDevice"
+                        aria-label="Select device"></select>
+                </div>
+
+                <div class="mode-btns">
+                    <button class="mode-btn" data-mode="AUTO" disabled>
+                        Auto mode
+                    </button>
+
+                    <button class="mode-btn" data-mode="MAINTENANCE" disabled>
+                        Maintenance mode
+                    </button>
+
+                    <button class="mode-btn" data-mode="SLEEP" disabled>
+                        Sleep mode
+                    </button>
+                </div>
+
+                <p class="mode-msg" id="modeMsg" aria-live="polite">
+                    Device is offline. Mode controls are unavailable.
+                </p>
+
+                <div class="mode-history">
+                    <div class="mode-history-head">
+                        <span>Modes pressed</span>
+                        <button type="button" id="clearHistory">Clear</button>
+                    </div>
+
+                    <ul class="mode-history-list" id="modeHistory"></ul>
+
+                    <p class="mode-history-empty" id="modeHistoryEmpty">
+                        No mode buttons pressed yet.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>Latest readings</h2>
+                </div>
+
+                <div class="readings" id="latest"></div>
+
+                <p class="empty" id="latestEmpty">
+                    No sensors reporting yet.
+                </p>
+            </div>
+
+            <!-- Reading trends graph -->
+            <div class="card" id="chartCard">
+                <div class="card-head">
+                    <h2>Reading trends</h2>
+
+                    <select class="select" id="chartSensor"
+                        aria-label="Choose sensor for the graph"></select>
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="trendChart" aria-label="Reading trend graph" role="img"></canvas>
+                </div>
+
+                <p class="empty" id="chartEmpty">
+                    No readings to graph yet.
+                </p>
+
+                <p class="chart-note" id="chartNote"></p>
+            </div>
+
+            <div class="card" id="logCard">
+
+                <!-- Visible only when printing -->
+                <div class="print-header" id="printHeader">
+                    <h1>Flux Labs - Reading Log</h1>
+                    <p id="printGenerated"></p>
+                    <p id="printDevices"></p>
+                    <p id="printFilters"></p>
+                </div>
+
+                <div class="card-head">
+                    <h2>Reading log</h2>
+
+                    <div class="head-actions no-print">
+                        <select class="select" id="sensorFilter"
+                            aria-label="Filter by sensor">
+                            <option value="">All sensors</option>
+                        </select>
+
+                        <button type="button" class="btn print-btn"
+                            id="printBtn">
+                            <svg viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                                <rect x="6" y="14" width="12" height="7"/>
+                            </svg>
+                            Print PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date and time</th>
+                                <th>Sensor</th>
+                                <th>Value</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="logBody">
+                            <tr class="placeholder">
+                                <td colspan="4" class="empty">
+                                    No readings have been logged yet.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+    // ================= GENERAL FUNCTIONS =================
+
+    function toLocal(t) {
+        if (!t) return 'Unknown';
+
+        var date = new Date(t.replace(' ', 'T') + 'Z');
+
+        if (isNaN(date.getTime())) return t;
+
+        return date.toLocaleString();
+    }
+
+    // Short label for the graph axis (e.g. "7:46 AM")
+    function toShort(t) {
+        if (!t) return '';
+
+        var date = new Date(String(t).replace(' ', 'T') + 'Z');
+
+        if (isNaN(date.getTime())) return t;
+
+        return date.toLocaleTimeString([], {
+            hour: 'numeric',
+            minute: '2-digit'
+        });
+    }
+
+    async function fetchJSON(url, options) {
+        var response = await fetch(url, options);
+        var data;
+
+        try {
+            data = await response.json();
+        } catch (error) {
+            throw new Error('The server returned an invalid response.');
+        }
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Request failed (' + response.status + ')');
+        }
+
+        return data;
+    }
+
+    // ================= LATEST READINGS =================
+
+    function renderLatest(items) {
+        var box = document.getElementById('latest');
+
+        box.textContent = '';
+
+        document.getElementById('latestEmpty').style.display =
+            items.length ? 'none' : 'block';
+
+        items.forEach(function (item) {
+            var card = document.createElement('div');
+            card.className = 'reading';
+
+            var name = document.createElement('div');
+            name.className = 'name';
+            name.textContent = item.name;
+
+            var val = document.createElement('div');
+            val.className = 'val';
+            val.textContent = item.value +
+                (item.unit ? ' ' + item.unit : '');
+
+            var time = document.createElement('small');
+            time.textContent = item.time;
+
+            card.appendChild(name);
+            card.appendChild(val);
+            card.appendChild(time);
+
+            box.appendChild(card);
+        });
+    }
+
+    // ================= TREND GRAPH =================
+
+    var chartRows = [];     // raw rows from the API (newest first)
+    var trendChart = null;
+
+    var MAX_POINTS = 60;
+
+    function renderChart() {
+        var select = document.getElementById('chartSensor');
+        var empty = document.getElementById('chartEmpty');
+        var note = document.getElementById('chartNote');
+        var box = document.querySelector('.chart-box');
+
+        // Build the list of sensors from the data
+        var sensors = [];
+
+        chartRows.forEach(function (r) {
+            if (sensors.indexOf(r.sensor) === -1) {
+                sensors.push(r.sensor);
             }
+        });
 
-            // items: [{ name, value, unit, time }]
-            function renderLatest(items) {
-                var box = document.getElementById('latest');
-                box.textContent = '';
-                document.getElementById('latestEmpty').style.display = items.length ? 'none' : 'block';
+        // Rebuild the dropdown only when the sensor list changed
+        var existing = Array.prototype.map.call(
+            select.options,
+            function (o) { return o.value; }
+        ).join('|');
 
-                items.forEach(function (item) {
-                    var card = document.createElement('div');
-                    card.className = 'reading';
+        if (existing !== sensors.join('|')) {
+            var keep = select.value;
 
-                    var name = document.createElement('div');
-                    name.className = 'name';
-                    name.textContent = item.name;
+            select.textContent = '';
 
-                    var val = document.createElement('div');
-                    val.className = 'val';
-                    val.textContent = item.value + (item.unit ? ' ' + item.unit : '');
-
-                    var time = document.createElement('small');
-                    time.textContent = item.time;
-
-                    card.appendChild(name);
-                    card.appendChild(val);
-                    card.appendChild(time);
-                    box.appendChild(card);
-                });
-            }
-
-            // rows: [{ time, sensor, value, status }]  status: 'ok' | 'warn' | 'bad'
-            function renderLog(rows) {
-                var body = document.getElementById('logBody');
-                body.textContent = '';
-
-                if (!rows.length) {
-                    body.innerHTML = '<tr class="placeholder"><td colspan="4" class="empty">No readings have been logged yet.</td></tr>';
-                    return;
-                }
-
-                var sensors = {};
-                rows.forEach(function (r) {
-                    sensors[r.sensor] = true;
-
-                    var tr = document.createElement('tr');
-                    [r.time, r.sensor, r.value].forEach(function (text) {
-                        var td = document.createElement('td');
-                        td.textContent = text;
-                        tr.appendChild(td);
-                    });
-
-                    var td = document.createElement('td');
-                    var tag = document.createElement('span');
-                    tag.className = 'tag ' + (r.status || 'ok');
-                    tag.textContent = r.status === 'bad' ? 'Out of range' : r.status === 'warn' ? 'Warning' : 'Normal';
-                    td.appendChild(tag);
-                    tr.appendChild(td);
-                    body.appendChild(tr);
-                });
-
-                // Rebuild the sensor dropdown, keeping the current selection if it still exists
-                var select = document.getElementById('sensorFilter');
-                var current = select.value;
-                select.length = 1;
-                Object.keys(sensors).forEach(function (s) {
-                    var opt = document.createElement('option');
-                    opt.value = s;
-                    opt.textContent = s;
-                    select.appendChild(opt);
-                });
-                select.value = current;
-                applyFilters();   // keep the search/filter applied after each refresh
-            }
-
-            // Search box and sensor filter both narrow the log rows
-            function applyFilters() {
-                var term = document.getElementById('logSearch').value.toLowerCase();
-                var sensor = document.getElementById('sensorFilter').value;
-
-                document.querySelectorAll('#logBody tr:not(.placeholder)').forEach(function (row) {
-                    var matchText = row.textContent.toLowerCase().includes(term);
-                    var matchSensor = !sensor || row.children[1].textContent === sensor;
-                    row.style.display = matchText && matchSensor ? '' : 'none';
-                });
-            }
-            document.getElementById('logSearch').addEventListener('input', applyFilters);
-            document.getElementById('sensorFilter').addEventListener('change', applyFilters);
-
-            // ================= DEVICE MODE CONTROL (NEW) =================
-
-            var myDevicesList = [];                          // latest list from /api/devices
-            var modeLabels = { AUTO: 'Auto', MAINTENANCE: 'Maintenance', SLEEP: 'Sleep' };
-
-            // Fill the device dropdown (keeping the selection) and highlight the active mode
-            function renderModeControls() {
-                var select = document.getElementById('modeDevice');
-                var buttons = document.querySelectorAll('.mode-btn');
-                var msg = document.getElementById('modeMsg');
-                var current = select.value;
-
-                select.textContent = '';
-                myDevicesList.forEach(function (d) {
-                    var opt = document.createElement('option');
-                    opt.value = d.device_id;
-                    opt.textContent = 'Device ' + d.device_id;
-                    select.appendChild(opt);
-                });
-                if (current) select.value = current;
-
-                var device = myDevicesList.find(function (d) { return String(d.device_id) === select.value; });
-
-                // Buttons are never disabled. The active one follows the device mode,
-                // or the last button pressed when no device mode is available.
-                var active = (device && device.mode) || pressedMode;
-                buttons.forEach(function (b) {
-                    b.classList.toggle('active', active === b.dataset.mode);
-                });
-
-                if (!device) {
-                    if (!msg.dataset.keep) msg.textContent = 'No device selected. Button presses are only logged below.';
-                } else if (!msg.dataset.keep) {
-                    msg.textContent = device.mode
-                        ? 'Current mode: ' + (modeLabels[device.mode] || device.mode) + '.'
-                        : 'Current mode unknown.';
-                }
-            }
-
-            // ---- Mode press history box (kept in this browser) ----
-            var pressedMode = null;
-            var modeHistory = [];
-            try { modeHistory = JSON.parse(localStorage.getItem('modeHistory') || '[]'); } catch (e) { modeHistory = []; }
-
-            function saveHistory() {
-                try { localStorage.setItem('modeHistory', JSON.stringify(modeHistory.slice(0, 50))); } catch (e) {}
-            }
-
-            function renderHistory() {
-                var list = document.getElementById('modeHistory');
-                list.textContent = '';
-                document.getElementById('modeHistoryEmpty').style.display = modeHistory.length ? 'none' : 'block';
-
-                modeHistory.slice(0, 50).forEach(function (h) {
-                    var li = document.createElement('li');
-
-                    var left = document.createElement('span');
-                    var tag = document.createElement('span');
-                    tag.className = 'tag ' + (h.ok ? 'ok' : 'warn');
-                    tag.textContent = modeLabels[h.mode] || h.mode;
-                    left.appendChild(tag);
-                    left.appendChild(document.createTextNode(' ' + (h.device ? 'Device ' + h.device : 'No device')));
-
-                    var right = document.createElement('small');
-                    right.textContent = h.result + ' - ' + new Date(h.time).toLocaleString();
-
-                    li.appendChild(left);
-                    li.appendChild(right);
-                    list.appendChild(li);
-                });
-            }
-
-            function addHistory(mode, device, ok, result) {
-                modeHistory.unshift({ mode: mode, device: device, ok: ok, result: result, time: Date.now() });
-                saveHistory();
-                renderHistory();
-            }
-
-            document.getElementById('clearHistory').addEventListener('click', function () {
-                modeHistory = [];
-                saveHistory();
-                renderHistory();
+            sensors.forEach(function (sensor) {
+                var opt = document.createElement('option');
+                opt.value = sensor;
+                opt.textContent = sensor;
+                select.appendChild(opt);
             });
 
-            // Log the press, then send the chosen mode to the server for the selected device
-            async function setMode(mode) {
-                var select = document.getElementById('modeDevice');
-                var msg = document.getElementById('modeMsg');
-                var deviceId = select.value;
+            if (keep && sensors.indexOf(keep) !== -1) {
+                select.value = keep;
+            }
+        }
 
-                pressedMode = mode;
-                msg.dataset.keep = '1';
+        var sensor = select.value;
 
-                if (!deviceId) {
-                    msg.textContent = modeLabels[mode] + ' pressed. No device selected, so nothing was sent.';
-                    addHistory(mode, '', false, 'Not sent');
-                    renderModeControls();
-                    return;
-                }
+        // Oldest to newest, only the chosen sensor
+        var points = chartRows
+            .filter(function (r) { return r.sensor === sensor; })
+            .slice(0, MAX_POINTS)
+            .reverse()
+            .map(function (r) {
+                return {
+                    label: toShort(r.time),
+                    value: parseFloat(r.value),
+                    unit: r.unit
+                };
+            })
+            .filter(function (p) { return Number.isFinite(p.value); });
 
-                msg.textContent = 'Sending ' + modeLabels[mode] + ' command...';
-                try {
-                    var res = await fetch('/api/devices/mode', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ device_id: deviceId, mode: mode })
-                    });
-                    if (!res.ok) throw new Error('Request failed (' + res.status + ')');
-                    msg.textContent = modeLabels[mode] + ' mode command sent.';
-                    addHistory(mode, deviceId, true, 'Sent');
-                } catch (err) {
-                    msg.textContent = 'Could not change mode: ' + err.message;
-                    addHistory(mode, deviceId, false, 'Failed');
-                }
+        if (!points.length || typeof Chart === 'undefined') {
+            box.style.display = 'none';
+            empty.style.display = 'block';
 
-                await loadMyDevices();
-                delete msg.dataset.keep;                     // go back to showing the current mode on refresh
-                renderModeControls();
+            empty.textContent = typeof Chart === 'undefined'
+                ? 'The graph library could not load. Check your internet connection.'
+                : 'No readings to graph yet.';
+
+            note.textContent = '';
+
+            if (trendChart) {
+                trendChart.destroy();
+                trendChart = null;
             }
 
-            document.querySelectorAll('.mode-btn').forEach(function (b) {
-                b.addEventListener('click', function () { setMode(b.dataset.mode); });
-            });
-            document.getElementById('modeDevice').addEventListener('change', function () {
-                document.getElementById('modeMsg').removeAttribute('data-keep');
-                renderModeControls();
-            });
+            return;
+        }
 
-            // ================= DEVICE + READING LOADERS =================
+        box.style.display = 'block';
+        empty.style.display = 'none';
 
-            // Unclaimed devices on this network, each with an "Add device" button
-            async function loadNearby() {
-                var res = await fetch('/api/devices/nearby');
-                if (!res.ok) return;                         // not logged in: leave the empty state
-                var list = await res.json();
+        var unit = points[0].unit || '';
+        var labels = points.map(function (p) { return p.label; });
+        var values = points.map(function (p) { return p.value; });
 
-                var box = document.getElementById('nearby');
-                box.textContent = '';
-                document.getElementById('nearbyEmpty').style.display = list.length ? 'none' : 'block';
+        if (trendChart && trendChart.$sensor === sensor) {
+            // Same sensor: update in place so it does not flicker
+            trendChart.data.labels = labels;
+            trendChart.data.datasets[0].data = values;
+            trendChart.update('none');
 
-                list.forEach(function (d) {
-                    var row = document.createElement('div');
-                    row.className = 'device-row';
+        } else {
+            if (trendChart) trendChart.destroy();
 
-                    var label = document.createElement('span');
-                    label.textContent = 'Device ' + d.device_id;
-
-                    var btn = document.createElement('button');
-                    btn.className = 'btn';
-                    btn.textContent = 'Add device';
-                    btn.onclick = async function () {
-                        btn.disabled = true;
-                        await fetch('/api/devices/claim', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ device_id: d.device_id })
-                        });
-                        load();                              // refresh everything after claiming
-                    };
-
-                    row.appendChild(label);
-                    row.appendChild(btn);
-                    box.appendChild(row);
-                });
-            }
-
-            // Manual device join by IP address (with optional Device ID)
-            document.getElementById('manualIpForm').addEventListener('submit', async function (e) {
-                e.preventDefault();
-                var ipInput = document.getElementById('manualDeviceIp');
-                var idInput = document.getElementById('manualDeviceId');
-                var status = document.getElementById('manualIpStatus');
-                var btn = document.getElementById('manualAddBtn');
-
-                var ip = ipInput.value.trim();
-                var deviceId = idInput.value.trim();
-                if (!ip) return;
-
-                btn.disabled = true;
-                status.style.color = 'var(--muted)';
-                status.textContent = 'Joining device at ' + ip + '...';
-
-                try {
-                    var payload = { ip: ip };
-                    if (deviceId) payload.device_id = deviceId;
-
-                    var res = await fetch('/api/devices/claim', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    var data = await res.json();
-
-                    if (res.ok && data.ok) {
-                        status.style.color = 'var(--deep)';
-                        status.textContent = 'Device added to My devices.';
-                        ipInput.value = '';
-                        idInput.value = '';
-                        load();
-                    } else {
-                        status.style.color = '#a32a1d';
-                        status.textContent = data.error || 'No matching unclaimed device found for that IP.';
+            trendChart = new Chart(
+                document.getElementById('trendChart'),
+                {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: sensor + (unit ? ' (' + unit + ')' : ''),
+                            data: values,
+                            borderColor: '#2e8b3a',
+                            backgroundColor: 'rgba(46, 139, 58, .12)',
+                            borderWidth: 2,
+                            pointRadius: 2,
+                            pointHoverRadius: 5,
+                            tension: 0.3,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
+                        plugins: {
+                            legend: { display: true }
+                        },
+                        scales: {
+                            x: {
+                                ticks: {
+                                    maxTicksLimit: 8,
+                                    maxRotation: 0
+                                },
+                                grid: { display: false }
+                            },
+                            y: {
+                                beginAtZero: false,
+                                title: {
+                                    display: Boolean(unit),
+                                    text: unit
+                                }
+                            }
+                        }
                     }
-                } catch (err) {
-                    status.style.color = '#a32a1d';
-                    status.textContent = 'Could not join device: ' + err.message;
-                } finally {
-                    btn.disabled = false;
+                }
+            );
+
+            trendChart.$sensor = sensor;
+        }
+
+        var min = Math.min.apply(null, values);
+        var max = Math.max.apply(null, values);
+        var avg = values.reduce(function (a, b) { return a + b; }, 0) / values.length;
+
+        note.textContent =
+            values.length + ' readings  |  Min ' + min.toFixed(1) +
+            '  |  Max ' + max.toFixed(1) +
+            '  |  Avg ' + avg.toFixed(1) +
+            (unit ? ' ' + unit : '');
+    }
+
+    document.getElementById('chartSensor')
+        .addEventListener('change', renderChart);
+
+    // ================= READING LOG =================
+
+    function renderLog(rows) {
+        var body = document.getElementById('logBody');
+
+        body.textContent = '';
+
+        if (!rows.length) {
+            body.innerHTML =
+                '<tr class="placeholder"><td colspan="4" class="empty">' +
+                'No readings have been logged yet.</td></tr>';
+            return;
+        }
+
+        var sensors = {};
+
+        rows.forEach(function (r) {
+            sensors[r.sensor] = true;
+
+            var tr = document.createElement('tr');
+
+            [r.time, r.sensor, r.value].forEach(function (value) {
+                var td = document.createElement('td');
+                td.textContent = value;
+                tr.appendChild(td);
+            });
+
+            var td = document.createElement('td');
+            var tag = document.createElement('span');
+
+            tag.className = 'tag ' + (r.status || 'ok');
+
+            tag.textContent =
+                r.status === 'bad' ? 'Out of range' :
+                r.status === 'warn' ? 'Warning' : 'Normal';
+
+            td.appendChild(tag);
+            tr.appendChild(td);
+
+            body.appendChild(tr);
+        });
+
+        var select = document.getElementById('sensorFilter');
+        var current = select.value;
+
+        select.length = 1;
+
+        Object.keys(sensors).forEach(function (sensor) {
+            var opt = document.createElement('option');
+            opt.value = sensor;
+            opt.textContent = sensor;
+            select.appendChild(opt);
+        });
+
+        select.value = current;
+
+        applyFilters();
+    }
+
+    function applyFilters() {
+        var term = document.getElementById('logSearch')
+            .value.toLowerCase();
+
+        var sensor = document.getElementById('sensorFilter').value;
+
+        document.querySelectorAll(
+            '#logBody tr:not(.placeholder)'
+        ).forEach(function (row) {
+            var matchText =
+                row.textContent.toLowerCase().includes(term);
+
+            var matchSensor =
+                !sensor || row.children[1].textContent === sensor;
+
+            row.style.display =
+                matchText && matchSensor ? '' : 'none';
+        });
+    }
+
+    document.getElementById('logSearch')
+        .addEventListener('input', applyFilters);
+
+    document.getElementById('sensorFilter')
+        .addEventListener('change', applyFilters);
+
+    // ================= PRINT / SAVE AS PDF =================
+
+    function fillPrintHeader() {
+        document.getElementById('printGenerated').textContent =
+            'Generated: ' + new Date().toLocaleString();
+
+        var ids = myDevicesList.map(function (d) {
+            return 'Device ' + d.device_id;
+        });
+
+        document.getElementById('printDevices').textContent =
+            'Device(s): ' + (ids.length ? ids.join(', ') : 'None');
+
+        var sensor = document.getElementById('sensorFilter').value;
+        var term = document.getElementById('logSearch').value.trim();
+        var parts = [];
+
+        if (sensor) parts.push('Sensor: ' + sensor);
+        if (term) parts.push('Search: "' + term + '"');
+
+        document.getElementById('printFilters').textContent =
+            'Filters: ' + (parts.length ? parts.join(' | ') : 'None');
+    }
+
+    window.addEventListener('beforeprint', fillPrintHeader);
+
+    document.getElementById('printBtn')
+        .addEventListener('click', function () {
+            fillPrintHeader();
+            window.print();
+        });
+
+    // ================= DEVICE MODE CONTROL =================
+
+    var myDevicesList = [];
+
+    var modeLabels = {
+        AUTO: 'Auto',
+        MAINTENANCE: 'Maintenance',
+        SLEEP: 'Sleep'
+    };
+
+    var modeRequestRunning = false;
+
+    function isDeviceActive(device) {
+        return Boolean(device && Number(device.online) === 1);
+    }
+
+    function renderModeControls() {
+        var select = document.getElementById('modeDevice');
+        var buttons = document.querySelectorAll('.mode-btn');
+        var msg = document.getElementById('modeMsg');
+
+        var current = select.value;
+
+        select.textContent = '';
+
+        myDevicesList.forEach(function (d) {
+            var opt = document.createElement('option');
+
+            opt.value = d.device_id;
+
+            opt.textContent =
+                'Device ' + d.device_id +
+                (Number(d.online) === 1 ? ' (Online)' : ' (Offline)');
+
+            select.appendChild(opt);
+        });
+
+        if (current && myDevicesList.some(function (d) {
+            return String(d.device_id) === current;
+        })) {
+            select.value = current;
+        }
+
+        var device = myDevicesList.find(function (d) {
+            return String(d.device_id) === select.value;
+        });
+
+        var activeDevice = isDeviceActive(device);
+
+        buttons.forEach(function (button) {
+            button.disabled = !activeDevice || modeRequestRunning;
+
+            button.classList.toggle(
+                'active',
+                Boolean(device &&
+                    String(device.mode).toUpperCase() === button.dataset.mode)
+            );
+        });
+
+        if (!msg.dataset.keep) {
+            if (!device) {
+                msg.textContent =
+                    'No active device available. Mode controls are disabled.';
+            } else if (!activeDevice) {
+                msg.textContent =
+                    'Device ' + device.device_id +
+                    ' is offline. Mode buttons are unavailable.';
+            } else {
+                msg.textContent = device.mode
+                    ? 'Device is active. Current mode: ' +
+                      (modeLabels[String(device.mode).toUpperCase()] ||
+                       device.mode) + '.'
+                    : 'Device is active. Select a mode.';
+            }
+        }
+    }
+
+    // ================= MODE HISTORY =================
+
+    var modeHistory = [];
+
+    try {
+        modeHistory = JSON.parse(
+            localStorage.getItem('modeHistory') || '[]'
+        );
+
+        if (!Array.isArray(modeHistory)) {
+            modeHistory = [];
+        }
+    } catch (error) {
+        modeHistory = [];
+    }
+
+    function saveHistory() {
+        try {
+            localStorage.setItem(
+                'modeHistory',
+                JSON.stringify(modeHistory.slice(0, 50))
+            );
+        } catch (error) {}
+    }
+
+    function renderHistory() {
+        var list = document.getElementById('modeHistory');
+
+        list.textContent = '';
+
+        document.getElementById('modeHistoryEmpty').style.display =
+            modeHistory.length ? 'none' : 'block';
+
+        modeHistory.slice(0, 50).forEach(function (h) {
+            var li = document.createElement('li');
+
+            var left = document.createElement('span');
+            var tag = document.createElement('span');
+
+            tag.className = 'tag ' + (h.ok ? 'ok' : 'warn');
+
+            tag.textContent =
+                modeLabels[h.mode] || h.mode;
+
+            left.appendChild(tag);
+
+            left.appendChild(
+                document.createTextNode(
+                    ' ' + (h.device ? 'Device ' + h.device : 'No device')
+                )
+            );
+
+            var right = document.createElement('small');
+
+            right.textContent =
+                h.result + ' - ' +
+                new Date(h.time).toLocaleString();
+
+            li.appendChild(left);
+            li.appendChild(right);
+
+            list.appendChild(li);
+        });
+    }
+
+    function addHistory(mode, device, ok, result) {
+        modeHistory.unshift({
+            mode: mode,
+            device: device,
+            ok: ok,
+            result: result,
+            time: Date.now()
+        });
+
+        saveHistory();
+        renderHistory();
+    }
+
+    document.getElementById('clearHistory')
+        .addEventListener('click', function () {
+            modeHistory = [];
+            saveHistory();
+            renderHistory();
+        });
+
+    // ================= SEND MODE TO SERVER =================
+
+    async function setMode(mode) {
+        if (modeRequestRunning) return;
+
+        var select = document.getElementById('modeDevice');
+        var msg = document.getElementById('modeMsg');
+
+        var deviceId = select.value;
+
+        var device = myDevicesList.find(function (d) {
+            return String(d.device_id) === deviceId;
+        });
+
+        msg.dataset.keep = '1';
+
+        if (!deviceId || !isDeviceActive(device)) {
+            msg.textContent =
+                'Device is offline. Mode change unavailable.';
+
+            addHistory(mode, deviceId || '', false, 'Offline');
+
+            return;
+        }
+
+        modeRequestRunning = true;
+        renderModeControls();
+
+        msg.textContent =
+            'Saving ' + modeLabels[mode] + ' mode...';
+
+        try {
+            var data = await fetchJSON('/api/devices/mode', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    device_id: deviceId,
+                    mode: mode
+                })
+            });
+
+            if (data.ok !== true) {
+                throw new Error(
+                    data.error || 'Server rejected the mode change.'
+                );
+            }
+
+            msg.textContent =
+                modeLabels[mode] +
+                ' mode saved. Waiting for ESP32 to receive the command.';
+
+            addHistory(mode, deviceId, true, 'Saved');
+
+        } catch (error) {
+            msg.textContent =
+                'Could not change mode: ' + error.message;
+
+            addHistory(mode, deviceId, false, 'Failed');
+
+        } finally {
+            modeRequestRunning = false;
+
+            await loadMyDevices();
+
+            delete msg.dataset.keep;
+
+            renderModeControls();
+        }
+    }
+
+    document.querySelectorAll('.mode-btn')
+        .forEach(function (button) {
+            button.addEventListener('click', function () {
+                if (button.disabled) return;
+
+                setMode(button.dataset.mode);
+            });
+        });
+
+    document.getElementById('modeDevice')
+        .addEventListener('change', function () {
+            var msg = document.getElementById('modeMsg');
+
+            delete msg.dataset.keep;
+
+            renderModeControls();
+        });
+
+    // ================= NEARBY DEVICES =================
+
+    async function loadNearby() {
+        try {
+            var list = await fetchJSON('/api/devices/nearby');
+
+            var box = document.getElementById('nearby');
+
+            box.textContent = '';
+
+            document.getElementById('nearbyEmpty').style.display =
+                list.length ? 'none' : 'block';
+
+            list.forEach(function (d) {
+                var row = document.createElement('div');
+                row.className = 'device-row';
+
+                var label = document.createElement('span');
+                label.textContent = 'Device ' + d.device_id;
+
+                var btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.textContent = 'Add device';
+
+                btn.onclick = async function () {
+                    btn.disabled = true;
+
+                    try {
+                        await fetchJSON('/api/devices/claim', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                device_id: d.device_id
+                            })
+                        });
+
+                        await load();
+
+                    } catch (error) {
+                        alert('Could not add device: ' + error.message);
+                        btn.disabled = false;
+                    }
+                };
+
+                row.appendChild(label);
+                row.appendChild(btn);
+
+                box.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error('Nearby devices error:', error);
+        }
+    }
+
+    // ================= MANUAL DEVICE CONNECTION =================
+
+    document.getElementById('manualIpForm')
+        .addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            var ipInput = document.getElementById('manualDeviceIp');
+            var idInput = document.getElementById('manualDeviceId');
+            var status = document.getElementById('manualIpStatus');
+            var btn = document.getElementById('manualAddBtn');
+
+            var ip = ipInput.value.trim();
+            var deviceId = idInput.value.trim();
+
+            if (!ip) return;
+
+            btn.disabled = true;
+
+            status.style.color = 'var(--muted)';
+            status.textContent = 'Joining device at ' + ip + '...';
+
+            try {
+                var payload = { ip: ip };
+
+                if (deviceId) {
+                    payload.device_id = deviceId;
+                }
+
+                var data = await fetchJSON('/api/devices/claim', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (data.ok === true) {
+                    status.style.color = 'var(--deep)';
+                    status.textContent = 'Device added to My devices.';
+
+                    ipInput.value = '';
+                    idInput.value = '';
+
+                    await load();
+
+                } else {
+                    throw new Error(
+                        data.error || 'No matching unclaimed device found.'
+                    );
+                }
+
+            } catch (error) {
+                status.style.color = '#a32a1d';
+
+                status.textContent =
+                    'Could not join device: ' + error.message;
+
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+    // ================= MY DEVICES =================
+
+    async function loadMyDevices() {
+        try {
+            var list = await fetchJSON('/api/devices');
+
+            myDevicesList = list;
+
+            var box = document.getElementById('myDevices');
+
+            box.textContent = '';
+
+            document.getElementById('myDevicesEmpty').style.display =
+                list.length ? 'none' : 'block';
+
+            list.forEach(function (d) {
+                var row = document.createElement('div');
+                row.className = 'device-row';
+
+                var isOn = Number(d.online) === 1;
+
+                var label = document.createElement('span');
+
+                var dot = document.createElement('span');
+
+                dot.className = 'dot' + (isOn ? ' on' : '');
+
+                label.appendChild(dot);
+
+                label.appendChild(
+                    document.createTextNode('Device ' + d.device_id)
+                );
+
+                var seen = document.createElement('small');
+
+                var mode = d.mode
+                    ? (modeLabels[String(d.mode).toUpperCase()] ||
+                       d.mode) + ' mode - '
+                    : '';
+
+                seen.textContent =
+                    mode +
+                    (isOn ? 'Online' : 'Offline') +
+                    ' - last seen ' + toLocal(d.last_seen);
+
+                row.appendChild(label);
+                row.appendChild(seen);
+
+                box.appendChild(row);
+            });
+
+            renderModeControls();
+
+        } catch (error) {
+            console.error('My devices error:', error);
+        }
+    }
+
+    // ================= LOAD READINGS =================
+
+    async function loadReadings() {
+        try {
+            var rows = await fetchJSON('/api/readings');
+
+            var latest = {};
+
+            rows.forEach(function (r) {
+                if (!latest[r.sensor]) {
+                    latest[r.sensor] = r;
                 }
             });
 
-            // Devices the user owns, with an online/offline dot and current mode
-            async function loadMyDevices() {
-                var res = await fetch('/api/devices');
-                if (!res.ok) return;
-                var list = await res.json();
-                myDevicesList = list;
+            renderLatest(
+                Object.values(latest).map(function (r) {
+                    return {
+                        name: r.sensor,
+                        value: r.value,
+                        unit: r.unit,
+                        time: toLocal(r.time)
+                    };
+                })
+            );
 
-                var box = document.getElementById('myDevices');
-                box.textContent = '';
-                document.getElementById('myDevicesEmpty').style.display = list.length ? 'none' : 'block';
+            // Graph uses the raw rows (newest first)
+            chartRows = rows;
+            renderChart();
 
-                list.forEach(function (d) {
-                    var row = document.createElement('div');
-                    row.className = 'device-row';
+            renderLog(
+                rows.map(function (r) {
+                    return {
+                        time: toLocal(r.time),
+                        sensor: r.sensor,
+                        value: r.value + ' ' + r.unit,
+                        status: 'ok'
+                    };
+                })
+            );
 
-                    var label = document.createElement('span');
-                    var dot = document.createElement('span');
-                    dot.className = 'dot' + (d.online ? ' on' : '');
-                    label.appendChild(dot);
-                    label.appendChild(document.createTextNode('Device ' + d.device_id));
+        } catch (error) {
+            console.error('Readings error:', error);
+        }
+    }
 
-                    var seen = document.createElement('small');
-                    seen.textContent = (d.mode ? (modeLabels[d.mode] || d.mode) + ' mode - ' : '') +
-                        (d.online ? 'Online' : 'Offline') + ' - last seen ' + toLocal(d.last_seen);
+    // ================= LOAD ALL DATA =================
 
-                    row.appendChild(label);
-                    row.appendChild(seen);
-                    box.appendChild(row);
-                });
+    async function load() {
+        await Promise.all([
+            loadNearby(),
+            loadMyDevices(),
+            loadReadings()
+        ]);
+    }
 
-                renderModeControls();
-            }
+    // ================= INITIALIZATION =================
 
-            // The user's readings, fed into the render functions above
-            async function loadReadings() {
-                var res = await fetch('/api/readings');
-                if (!res.ok) return;
-                var rows = await res.json();
+    window.addEventListener('DOMContentLoaded', function () {
+        renderHistory();
+        renderModeControls();
+        renderLatest([]);
+        renderLog([]);
+        renderChart();
 
-                // Rows arrive newest first, so the first row per sensor is its latest reading
-                var latest = {};
-                rows.forEach(function (r) { if (!latest[r.sensor]) latest[r.sensor] = r; });
+        load();
 
-                renderLatest(Object.values(latest).map(function (r) {
-                    return { name: r.sensor, value: r.value, unit: r.unit, time: toLocal(r.time) };
-                }));
-                renderLog(rows.map(function (r) {
-                    return { time: toLocal(r.time), sensor: r.sensor, value: r.value + ' ' + r.unit, status: 'ok' };
-                }));
-            }
+        setInterval(load, 5000);
+    });
+</script>
 
-            function load() { loadNearby(); loadMyDevices(); loadReadings(); }
-
-            window.addEventListener('DOMContentLoaded', function () {
-                renderHistory();
-                renderModeControls();
-                renderLatest([]);                            // start with empty states
-                renderLog([]);
-                load();
-                setInterval(load, 5000);                     // refresh every 5 seconds
-            });
-        </script>
-    </body>
+</body>
 </html>

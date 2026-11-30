@@ -1,5 +1,6 @@
 // Public/jsStyles/sidebar.js
 // One sidebar for every page. Only the highlight changes.
+// Also fills the top bar name and photo on every page.
 (function () {
     var ICONS = {
         dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -11,13 +12,13 @@
 
     // To add a page later, add one line here.
     var MENU = [
-        { label: 'Dashboard',     href: '/private/dashboard.html', icon: 'dashboard' },
+        { label: 'Dashboard',     href: '/private/dashboard.html',         icon: 'dashboard' },
         { label: 'Readings',      href: '/private/readings.html',          icon: 'readings' },
         { label: 'Notifications', href: '/private/notificationPage.html',  icon: 'notifications' }
     ];
     var GENERAL = [
         { label: 'Settings', href: '/private/settings.html', icon: 'settings' },
-        { label: 'Logout',   href: '/logout',        icon: 'logout' }
+        { label: 'Logout',   href: '/logout',                icon: 'logout' }
     ];
 
     var current = location.pathname.split('/').pop() || 'index.html';
@@ -41,7 +42,70 @@
         '<nav class="nav">' +
             '<div class="nav-label">MENU</div>' + MENU.map(link).join('') +
             '<div class="nav-label">GENERAL</div>' + GENERAL.map(link).join('') +
-        '</nav>' +
-        '<div class="side-card"><h3>Connect a device</h3>' +
-        '<p>Readings appear here once your device starts sending data.</p></div>';
+        '</nav>';
+
+
+    // =====================================================
+    // PROFILE: top bar name and photo on every page
+    // =====================================================
+
+    var CACHE_KEY = 'fluxProfile';
+
+    function apply(p) {
+        var avatar = document.querySelector('.topbar .avatar');
+        var nameEl = document.querySelector('.topbar .user strong');
+        var name = (p && (p.nickname || p.username)) || 'User';
+
+        if (nameEl) nameEl.textContent = name;
+
+        if (avatar) {
+            if (p && p.photo) {
+                avatar.textContent = '';
+                avatar.style.backgroundImage = 'url("' + p.photo + '")';
+                avatar.style.backgroundSize = 'cover';
+                avatar.style.backgroundPosition = 'center';
+            } else {
+                avatar.style.backgroundImage = '';
+                avatar.textContent = name.charAt(0).toUpperCase();
+            }
+        }
+
+        try {
+            if (p) sessionStorage.setItem(CACHE_KEY, JSON.stringify(p));
+        } catch (e) {}
+    }
+
+    async function load() {
+        try {
+            var res = await fetch('/api/profile', { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            var profile = await res.json();
+            apply(profile);
+            return profile;
+        } catch (err) {
+            console.error('Profile load error:', err);
+            return null;
+        }
+    }
+
+    // Settings page calls FluxProfile.apply() after saving.
+    window.FluxProfile = { apply: apply, load: load };
+
+    window.addEventListener('DOMContentLoaded', function () {
+        // Show the cached profile instantly to avoid a flash of "Operator".
+        try {
+            var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+            if (cached) apply(cached);
+        } catch (e) {}
+
+        load();
+    });
 })();
+
+// Load the chatbot on every page
+// Load the chatbot on every page
+window.addEventListener('DOMContentLoaded', function () {
+    var s = document.createElement('script');
+    s.src = '/jsStyles/chatbot.js?v=3';
+    document.body.appendChild(s);
+});

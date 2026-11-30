@@ -65,6 +65,14 @@
             .empty { padding: 1rem .4rem; text-align: center; font-size: .85rem; color: var(--muted); }
             .pair { display: flex; gap: .5rem; align-items: center; }
 
+            /* PROFILE */
+            .profile-photo { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+            .avatar-lg { display: grid; place-items: center; flex: none; width: 76px; height: 76px; color: #fff; font-size: 1.8rem; font-weight: 700; background: linear-gradient(135deg, #2e8b3a, #14532d); background-size: cover; background-position: center; border-radius: 50%; }
+            .profile-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+            .profile-msg { margin-top: .6rem; font-size: .8rem; color: var(--muted); min-height: 1.2em; }
+            .profile-msg.err { color: #a32a1d; }
+            .profile-msg.ok { color: var(--deep); }
+
             @media (max-width: 860px) {
                 .app { grid-template-columns: 1fr; }
                 .user div { display: none; }
@@ -76,19 +84,19 @@
         <div class="app">
 
             <aside id="sidebar" class="sidebar"></aside>
-            <script src="/jsStyles/sidebar.js"></script>
+            <script src="/jsStyles/sidebar.js?v=5"></script>
 
             <div class="main">
 
                 <header class="topbar">
                     <div class="top-right">
-                        <a class="icon-btn" href="/notificationPage.html" aria-label="Notifications">
+                        <a class="icon-btn" href="/private/notificationPage.html" aria-label="Notifications">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>
                         </a>
                         <div class="user">
-                            <span class="avatar">U</span>
+                            <span class="avatar" id="userAvatar">U</span>
                             <div>
-                                <strong>Operator</strong>
+                                <strong id="userName">Loading...</strong>
                                 <small>Flux Labs account</small>
                             </div>
                         </div>
@@ -99,6 +107,40 @@
                     <div class="page-head">
                         <h1>Settings</h1>
                         <p>Manage your account and device preferences.</p>
+                    </div>
+
+                    <!-- Profile -->
+                    <div class="card">
+                        <h2>Profile</h2>
+                        <p class="sub">Your nickname and photo are shown across the app.</p>
+
+                        <div class="row">
+                            <div class="info">
+                                <strong>Photo</strong>
+                                <small>JPG, PNG or WebP, up to 2 MB.</small>
+                            </div>
+                            <div class="profile-photo">
+                                <span class="avatar-lg" id="photoPreview">U</span>
+                                <div class="profile-actions">
+                                    <button class="btn outline" type="button" id="btnPhoto">Change photo</button>
+                                    <button class="btn outline" type="button" id="btnRemovePhoto">Remove photo</button>
+                                    <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" hidden>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="info">
+                                <strong>Nickname</strong>
+                                <small>Shown in the top bar. Leave empty to use your username.</small>
+                            </div>
+                            <div class="pair">
+                                <input class="field" type="text" id="nicknameInput" maxlength="30" placeholder="Nickname" aria-label="Nickname">
+                                <button class="btn" type="button" id="btnSaveNickname">Save</button>
+                            </div>
+                        </div>
+
+                        <p class="profile-msg" id="profileMsg" aria-live="polite"></p>
                     </div>
 
                     <!-- Account -->
@@ -163,13 +205,177 @@
             </div>
         </div>
 
+        <!-- Fills the top bar avatar and name -->
+        <script src="/jsStyles/profile.js"></script>
+
         <script>
-            // items: [{ name, min, max, unit }]
-            // Called once the device reports its sensors.
+            // ================= PROFILE =================
+
+            var currentProfile = { username: '', nickname: '', photo: '' };
+
+            function showProfileMsg(text, type) {
+                var msg = document.getElementById('profileMsg');
+
+                msg.textContent = text;
+                msg.className = 'profile-msg' + (type ? ' ' + type : '');
+            }
+
+            function renderProfile(profile) {
+                currentProfile = profile;
+
+                var preview = document.getElementById('photoPreview');
+                var input = document.getElementById('nicknameInput');
+                var name = profile.nickname || profile.username || 'User';
+
+                input.value = profile.nickname || '';
+
+                if (profile.photo) {
+                    preview.textContent = '';
+                    preview.style.backgroundImage = 'url("' + profile.photo + '")';
+                } else {
+                    preview.style.backgroundImage = '';
+                    preview.textContent = name.charAt(0).toUpperCase();
+                }
+
+                document.getElementById('btnRemovePhoto').disabled = !profile.photo;
+
+                // Refresh the top bar too
+                if (window.FluxProfile) {
+                    window.FluxProfile.apply(profile);
+                }
+            }
+
+            async function loadProfile() {
+                try {
+                    var res = await fetch('/api/profile', { cache: 'no-store' });
+
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+                    renderProfile(await res.json());
+
+                } catch (error) {
+                    showProfileMsg('Could not load profile: ' + error.message, 'err');
+                }
+            }
+
+            // Save nickname
+            document.getElementById('btnSaveNickname')
+                .addEventListener('click', async function () {
+                    var button = this;
+                    var nickname = document.getElementById('nicknameInput').value.trim();
+
+                    button.disabled = true;
+                    showProfileMsg('Saving nickname...', '');
+
+                    try {
+                        var res = await fetch('/api/profile', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ nickname: nickname })
+                        });
+
+                        var data = await res.json();
+
+                        if (!res.ok || data.ok === false) {
+                            throw new Error(data.error || 'Request failed');
+                        }
+
+                        await loadProfile();
+                        showProfileMsg('Nickname saved.', 'ok');
+
+                    } catch (error) {
+                        showProfileMsg('Could not save nickname: ' + error.message, 'err');
+
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+
+            // Choose photo
+            document.getElementById('btnPhoto')
+                .addEventListener('click', function () {
+                    document.getElementById('photoInput').click();
+                });
+
+            // Upload photo
+            document.getElementById('photoInput')
+                .addEventListener('change', async function () {
+                    var input = this;
+                    var file = input.files[0];
+
+                    if (!file) return;
+
+                    if (file.size > 2 * 1024 * 1024) {
+                        showProfileMsg('Photo must be 2 MB or smaller.', 'err');
+                        input.value = '';
+                        return;
+                    }
+
+                    var form = new FormData();
+                    form.append('photo', file);
+
+                    showProfileMsg('Uploading photo...', '');
+
+                    try {
+                        var res = await fetch('/api/profile/photo', {
+                            method: 'POST',
+                            body: form
+                        });
+
+                        var data = await res.json();
+
+                        if (!res.ok || data.ok === false) {
+                            throw new Error(data.error || 'Request failed');
+                        }
+
+                        await loadProfile();
+                        showProfileMsg('Photo updated.', 'ok');
+
+                    } catch (error) {
+                        showProfileMsg('Could not upload photo: ' + error.message, 'err');
+
+                    } finally {
+                        input.value = '';
+                    }
+                });
+
+            // Remove photo
+            document.getElementById('btnRemovePhoto')
+                .addEventListener('click', async function () {
+                    var button = this;
+
+                    button.disabled = true;
+                    showProfileMsg('Removing photo...', '');
+
+                    try {
+                        var res = await fetch('/api/profile/photo', {
+                            method: 'DELETE'
+                        });
+
+                        var data = await res.json();
+
+                        if (!res.ok || data.ok === false) {
+                            throw new Error(data.error || 'Request failed');
+                        }
+
+                        await loadProfile();
+                        showProfileMsg('Photo removed.', 'ok');
+
+                    } catch (error) {
+                        showProfileMsg('Could not remove photo: ' + error.message, 'err');
+                        button.disabled = false;
+                    }
+                });
+
+            // ================= THRESHOLDS =================
+
             function renderThresholds(items) {
                 var box = document.getElementById('thresholds');
+                var emptyMessage = document.getElementById('thresholdsEmpty');
+
                 box.textContent = '';
-                document.getElementById('thresholdsEmpty').style.display = items.length ? 'none' : 'block';
+
+                emptyMessage.style.display = items.length ? 'none' : 'block';
 
                 items.forEach(function (item) {
                     var row = document.createElement('div');
@@ -177,17 +383,22 @@
 
                     var info = document.createElement('div');
                     info.className = 'info';
+
                     var strong = document.createElement('strong');
                     strong.textContent = item.name;
+
                     var small = document.createElement('small');
                     small.textContent = item.unit || '';
+
                     info.appendChild(strong);
                     info.appendChild(small);
 
                     var pair = document.createElement('div');
                     pair.className = 'pair';
+
                     ['min', 'max'].forEach(function (key) {
                         var input = document.createElement('input');
+
                         input.className = 'field';
                         input.style.width = '90px';
                         input.type = 'number';
@@ -195,6 +406,7 @@
                         input.value = item[key];
                         input.dataset.sensor = item.name;
                         input.dataset.key = key;
+
                         pair.appendChild(input);
                     });
 
@@ -204,7 +416,10 @@
                 });
             }
 
+            // ================= INIT =================
+
             window.addEventListener('DOMContentLoaded', function () {
+                loadProfile();
                 renderThresholds([]);
             });
         </script>

@@ -34,7 +34,7 @@
             .scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; }
             .scene-shade { position: fixed; inset: 0; z-index: -1; background: rgba(5, 25, 10, .22); }
 
-            /* ---------- Buttons & inputs ---------- */
+            /* ---------- Buttons ---------- */
             .btn {
                 display: inline-flex;
                 align-items: center;
@@ -54,18 +54,6 @@
             .btn:hover { background: var(--green); border-color: var(--green); transform: translateY(-1px); }
             .btn.ghost { color: var(--ink); background: transparent; border-color: #cfd9cb; }
             .btn.ghost:hover { background: var(--soft); border-color: #cfd9cb; }
-
-            input {
-                width: 100%;
-                padding: .8rem 1rem;
-                font: inherit;
-                color: var(--ink);
-                background: var(--soft);
-                border: 1px solid var(--line);
-                border-radius: 12px;
-            }
-            input::placeholder { color: #8a9a86; }
-            input:focus { border-color: var(--green); outline: none; background: #fff; }
 
             /* ---------- Hero card ---------- */
             .shell { width: min(1180px, 94%); margin: clamp(.8rem, 3vh, 2rem) auto 0; }
@@ -190,32 +178,7 @@
             .card h3 { margin-bottom: .35rem; font-size: 1.05rem; }
             .card p { color: var(--muted); font-size: .9rem; }
 
-            /* Access (log in, register, ...) */
-            .access { display: grid; grid-template-columns: .9fr 1.1fr; gap: 2.5rem; align-items: start; }
-            .access-card { background: var(--soft); border: 1px solid var(--line); border-radius: 22px; padding: 1.4rem; }
-            .tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: 1.3rem; padding: .3rem; background: #fff; border-radius: 22px; }
-            .tabs button {
-                flex: 1 1 auto;
-                padding: .5rem .8rem;
-                font: inherit; font-size: .82rem;
-                color: var(--muted);
-                background: transparent;
-                border: 0; border-radius: 999px;
-                cursor: pointer;
-            }
-            .tabs button:hover { color: var(--ink); }
-            .tabs button.active { color: #fff; background: var(--deep); font-weight: 600; }
-
-            .panel { display: none; flex-direction: column; gap: .8rem; }
-            .panel.active { display: flex; }
-            .panel h3 { font-size: 1.15rem; margin-bottom: .1rem; }
-            .panel form { display: flex; flex-direction: column; gap: .8rem; }
-            .panel .subform + .subform { margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
-            #forgetRoute { font-size: .88rem; text-align: center; }
-            #forgetRoute a { text-decoration: underline; }
-
             footer.site-footer { width: min(1180px, 94%); margin: 1.2rem auto 0; padding: 0 0 2rem; color: #e6f1e1; font-size: .85rem; text-align: center; }
-
 
             /* ---------- Side popup (toast) ---------- */
             #toasts {
@@ -286,7 +249,6 @@
                 .flow { grid-template-columns: 1fr; }
                 .flow-arrow { transform: rotate(90deg); justify-self: center; }
                 .cards { grid-template-columns: 1fr; }
-                .access { grid-template-columns: 1fr; gap: 1.2rem; }
             }
             @media (prefers-reduced-motion: reduce) {
                 html { scroll-behavior: auto; }
@@ -338,10 +300,6 @@
         <svg class="scene" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#hills-art"/></svg>
         <div class="scene-shade"></div>
 
-        <!-- note:
-         Lagyan nyo ng design ng design na mag mumukhan landing page (konting infographic , and etc......) para mag mukhang infographics talaga.
-          ------------------------------------------------>
-
         <!-- Hero ------------------------------------------------>
         <div class="shell">
             <div class="hero-card">
@@ -358,7 +316,7 @@
                         <nav class="menu" id="menu">
                             <a href="#how">How it works</a>
                             <a href="#features">Features</a>
-                            <a href="#access" onclick="showForm('login')">Log in</a>
+                            <a href="/login.html">Log in</a>
                         </nav>
                         <button class="burger" type="button" aria-label="Menu" aria-controls="menu" onclick="document.getElementById('menu').classList.toggle('open')">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -369,8 +327,8 @@
                         <h1>Connecting <span class="hl">devices,</span><br>Uniting every reading</h1>
                         <p>Flux Labs collects data from your connected devices and shows it on one dashboard you can open from any browser, so you always know what is happening.</p>
                         <div class="cta">
-                            <a class="btn" href="#access" onclick="showForm('login')">Log in <span aria-hidden="true">&nearr;</span></a>
-                            <a class="btn ghost" href="#access" onclick="showForm('register')">Create account</a>
+                            <a class="btn" href="/login.html">Log in <span aria-hidden="true">&nearr;</span></a>
+                            <a class="btn ghost" href="/login.html#register">Create account</a>
                         </div>
                     </div>
                 </div>
@@ -396,7 +354,7 @@
                         <a href="#features" tabindex="-1">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>
                         </a>
-                        <a href="#access" tabindex="-1">
+                        <a href="/login.html" tabindex="-1">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
                         </a>
                     </div>
@@ -463,75 +421,6 @@
                 </div>
             </section>
 
-            <!-- Log in, sign up, change password, change username ------------------------------------------------>
-            <!-- note:
-             Di na iseeseparate files yung mga code sa loob nito, gawan nyo nalang ng interface na pinapaita sila one at a time.
-              ------------------------------------------------>
-            <section class="panel-section" id="access">
-                <div class="access">
-                    <div class="section-head">
-                        <h2>Get started</h2>
-                        <p>Create an account, or log in to open your dashboard. You can also reset your password or change your username here.</p>
-                    </div>
-
-                    <div class="access-card">
-                        <div class="tabs">
-                            <button type="button" data-form="register" class="active" onclick="showForm('register')">Register</button>
-                            <button type="button" data-form="login" onclick="showForm('login')">Log in</button>
-                            <button type="button" data-form="forgot" onclick="showForm('forgot')">Forgot Password</button>
-                            <button type="button" data-form="changeName" onclick="showForm('changeName')">Change Username</button>
-                        </div>
-
-                        <!-- Registration ------------------------------------------------>
-                        <form id="register" class="panel active" action="/register" method="POST">
-                            <h3>Registration form</h3>
-                            <input type="text" name="username" placeholder="Username" maxlength="20" required>
-                            <input type="email" name="email" placeholder="Email" required>
-                            <input type="tel" name="phone_number" placeholder="Phone number" required>
-                            <input type="password" name="password" placeholder="Password" required>
-                            <button class="btn" type="submit">Register</button>
-
-                            <p id="forgetRoute"><a href="#forgot" onclick="showForm('forgot'); return false;">Forgot password?</a></p>
-                        </form>
-
-                        <!-- Log in ------------------------------------------------>
-                        <form id="login" class="panel" action="/login" method="POST">
-                            <h3>Log in form</h3>
-                            <input type="text" name="username" placeholder="Username" required>
-                            <input type="password" name="password" placeholder="Password" required>
-                            <button class="btn" type="submit">Log in</button>
-                        </form>
-
-                        <!-- Changing password ------------------------------------------------>
-                        <div id="forgot" class="panel">
-                            <form class="subform" action="/forgotPass" method="POST">
-                                <h3>Verify username first</h3>
-                                <input type="text" name="username" placeholder="Enter your username" required>
-                                <button class="btn" type="submit">Send Code</button>
-                            </form>
-
-                            <form class="subform" action="/changePass" method="POST">
-                                <h3>Change Password</h3>
-                                <input type="text" name="username" placeholder="Enter your username" required>
-                                <input type="text" name="code" placeholder="Enter your code" required>
-                                <input type="password" name="newPassword" placeholder="New password" required>
-                                <button class="btn" type="submit">Change Password</button>
-                            </form>
-                        </div>
-                        <!-- Changing password ------------------------------------------------>
-
-                        <!-- Changing username ------------------------------------------------>
-                        <form id="changeName" class="panel" action="/changeName" method="POST">
-                            <h3>Change username</h3>
-                            <input type="text" name="oldUsername" placeholder="Old username" required>
-                            <input type="text" name="newUsername" placeholder="New username" maxlength="20" required>
-                            <input type="password" name="password" placeholder="Password" required>
-                            <button class="btn" type="submit">Change Username</button>
-                        </form>
-                    </div>
-                </div>
-            </section>
-
         </main>
 
         <footer class="site-footer">
@@ -539,9 +428,7 @@
         </footer>
 
         <script>
-
             // ---------- Side popup (toast) ----------
-            // The server redirects here with ?msg=<code>. Only codes travel in the URL, never text.
             var MESSAGES = {
                 registered:         ['success', 'Account created. You can log in now.'],
                 username_long:      ['error',   'Username should only have 20 characters.'],
@@ -593,64 +480,13 @@
                 box.appendChild(toast);
             }
 
-            // Returns true when a message was shown
-            function showMessageFromUrl() {
-                var params = new URLSearchParams(location.search);
+            (function () {
+                var params = new URLSearchParams(window.location.search);
                 var code = params.get('msg');
-                if (!code) {
-                    return false;
-                }
-                var shown = false;
-                if (Object.prototype.hasOwnProperty.call(MESSAGES, code)) {
+                if (code && MESSAGES[code]) {
                     showToast(MESSAGES[code][0], MESSAGES[code][1]);
-                    shown = true;
                 }
-                // Remove ?msg= so a refresh does not show it again
-                params.delete('msg');
-                var query = params.toString();
-                history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
-                return shown;
-            }
-
-            // Shows one form at a time and supports links like /index.html#login
-            function showForm(id, updateHash) {
-                const target = document.getElementById(id);
-                if (!target || !target.classList.contains('panel')) {
-                    return;
-                }
-
-                document.querySelectorAll('.panel').forEach(function (panel) {
-                    panel.classList.remove('active');
-                });
-                target.classList.add('active');
-
-                document.querySelectorAll('.tabs button').forEach(function (button) {
-                    button.classList.toggle('active', button.dataset.form === id);
-                });
-
-                if (updateHash !== false) {
-                    history.replaceState(null, '', '#' + id);
-                }
-                document.getElementById('menu').classList.remove('open');
-            }
-
-            function openFromHash() {
-                const id = location.hash.slice(1);
-                const target = document.getElementById(id);
-
-                if (target && target.classList.contains('panel')) {
-                    showForm(id);
-                    document.getElementById('access').scrollIntoView();
-                } else {
-                    showForm('register', false);
-                }
-            }
-
-            window.addEventListener('DOMContentLoaded', function () {
-                showMessageFromUrl();
-                openFromHash();
-            });
-            window.addEventListener('hashchange', openFromHash);
+            })();
         </script>
     </body>
 </html>
